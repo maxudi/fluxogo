@@ -1,6 +1,13 @@
-FROM nginx:alpine
+FROM node:20-alpine
 
-COPY index.html /usr/share/nginx/html/index.html
-COPY assets/ /usr/share/nginx/html/assets/
+WORKDIR /app
 
-EXPOSE 80
+COPY package.json ./
+RUN npm init -y && npm install express nodemailer --omit=dev
+
+COPY server.js index.html ./
+COPY assets/ ./assets/
+
+EXPOSE 3000
+
+CMD ["node", "server.js"]
