@@ -1,1262 +1,221 @@
 <!DOCTYPE html>
-<html lang="pt-BR" class="scroll-smooth">
+<html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Fluxo Go — Seu compromisso é nossa missão! | Coromandel/MG</title>
-  <meta name="description" content="Fluxo Go (fluxogoapp.com.br): Seu compromisso é nossa missão! Mobilidade urbana para cidades de até 25 mil habitantes, já operando em Coromandel/MG. Corridas a partir de R$ 8,99." />
-
-  <!-- Fonte Inter -->
+  <title>Fluxo Go — Seu compromisso é nossa missão! | Mobilidade Urbana</title>
+  <meta name="description" content="Fluxo Go em Coromandel/MG e cidades até 25 mil habitantes. Seu compromisso é nossa missão! Corridas a partir de R$ 8,99, 5% acumulativo na indicação e sorteio de R$ 500 no Pix." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-
-  <!-- Tailwind CSS via CDN -->
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
       theme: {
         extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-          },
+          fontFamily: { sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'] },
           colors: {
-            void: '#070b14',
-            surface: '#0e1526',
-            surfaceAlt: '#141e36',
+            bgBase: '#070b14',
+            bgCard: '#0e1626',
+            bgCardAlt: '#131e33',
+            neonPink: '#ff2e93',
+            neonOrange: '#ff7a18',
+            neonGold: '#fbbf24',
             neonCyan: '#22d3ee',
-            neonPink: '#ec4899',
-            neonAmber: '#f59e0b',
-            neonLime: '#22c55e',
-            neonOrange: '#fb923c',
-            neonViolet: '#a855f7',
-          },
-          boxShadow: {
-            neon: '0 0 32px rgba(34, 211, 238, 0.16), 0 0 64px rgba(217, 70, 239, 0.14)',
-            card: '0 14px 36px -12px rgba(0, 0, 0, 0.65)',
-          },
-        },
-      },
+            neonPurple: '#a855f7'
+          }
+        }
+      }
     };
   </script>
-
   <style>
-    /* =========================================================================
-       ESTILOS CUSTOMIZADOS — FLUXO GO (fluxogoapp.com.br)
-       Estética escura com detalhes néon (laranja, verde-limão, ciano e roxo/magenta)
-       otimizada para uso em cidades de até 25 mil habitantes e deploy no Easypanel.
-       ========================================================================= */
+    html { scroll-behavior: smooth; }
     body {
       background-color: #070b14;
       color: #f8fafc;
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      overflow-x: hidden;
+      background-image:
+        radial-gradient(circle at 15% 12%, rgba(255, 46, 147, 0.14), transparent 36%),
+        radial-gradient(circle at 85% 18%, rgba(34, 211, 238, 0.13), transparent 38%),
+        radial-gradient(circle at 50% 85%, rgba(168, 85, 247, 0.12), transparent 45%);
     }
-
-    .brand-gradient-text {
-      background: linear-gradient(90deg, #fb923c 0%, #facc15 22%, #22c55e 46%, #22d3ee 72%, #e879f9 100%);
+    .neon-gradient-text {
+      background: linear-gradient(90deg, #ff7a18 0%, #ff2e93 45%, #a855f7 78%, #22d3ee 100%);
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
     }
-
-    .brand-gradient-bg {
-      background: linear-gradient(135deg, #fb923c 0%, #22c55e 38%, #22d3ee 72%, #d946ef 100%);
+    .neon-border {
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 18px 45px -20px rgba(0, 0, 0, 0.85);
     }
-
-    .hero-mesh {
-      background-image:
-        radial-gradient(circle at 14% 16%, rgba(251, 146, 60, 0.14), transparent 40%),
-        radial-gradient(circle at 86% 20%, rgba(217, 70, 239, 0.15), transparent 44%),
-        radial-gradient(circle at 50% 82%, rgba(34, 211, 238, 0.10), transparent 48%),
-        linear-gradient(to right, rgba(148, 163, 184, 0.05) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
-      background-size: auto, auto, auto, 44px 44px, 44px 44px;
+    .glass-panel {
+      background: rgba(14, 22, 38, 0.84);
+      backdrop-filter: blur(14px);
     }
-
-    .neon-panel {
-      background: linear-gradient(180deg, rgba(18, 27, 48, 0.93) 0%, rgba(10, 15, 28, 0.97) 100%);
-      border: 1px solid rgba(148, 163, 184, 0.16);
-      transition: border-color 0.2s ease, transform 0.2s ease;
-    }
-
-    .neon-panel:hover {
-      border-color: rgba(34, 211, 238, 0.38);
-    }
-
-    input[type="range"].fluxo-slider {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 100%;
-      height: 10px;
-      border-radius: 9999px;
-      background: rgba(30, 41, 59, 0.95);
-      outline: none;
-      border: 1px solid rgba(148, 163, 184, 0.22);
-    }
-
-    input[type="range"].fluxo-slider::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, #22d3ee, #e879f9);
-      border: 2px solid #ffffff;
-      cursor: pointer;
-      box-shadow: 0 0 12px rgba(34, 211, 238, 0.65);
-    }
-
-    input[type="range"].fluxo-slider::-moz-range-thumb {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, #22d3ee, #e879f9);
-      border: 2px solid #ffffff;
-      cursor: pointer;
-      box-shadow: 0 0 12px rgba(34, 211, 238, 0.65);
-    }
-
-    @keyframes floatSlow {
-      0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-7px); }
-    }
-
-    .animate-float-slow {
-      animation: floatSlow 4.5s ease-in-out infinite;
-    }
+    input[type="range"] { accent-color: #ff2e93; }
   </style>
 </head>
-<body class="hero-mesh antialiased selection:bg-cyan-400 selection:text-slate-950">
+<body class="antialiased selection:bg-neonPink/30 selection:text-white">
 
-  <!-- =========================================================================
-       1. BARRA DE NAVEGAÇÃO FIXA
-       ========================================================================= -->
-  <header class="sticky top-0 z-50 backdrop-blur-xl bg-slate-950/85 border-b border-slate-800/80">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex items-center justify-between h-16 sm:h-20 gap-3">
-        <!-- Logo FG + Fluxo Go -->
-        <a href="#topo" class="flex items-center gap-3 group shrink-0" aria-label="Fluxo Go — Início">
-          <div class="relative w-10 h-10 sm:w-11 sm:h-11 rounded-xl overflow-hidden shrink-0">
-            <!--
-              SLOT OFICIAL DO LOGO NEON:
-              Coloque o arquivo em ./assets/logo-fg-neon.jpg no seu container/volume do Easypanel.
-              Caso o arquivo ainda não exista, o SVG de fallback aparece automaticamente.
-            -->
-            <img
-              src="./assets/logo-fg-neon.jpg"
-              alt="Logo FG Neon Fluxo Go"
-              class="w-full h-full object-cover rounded-xl"
-              onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"
-            />
-            <svg class="hidden w-full h-full rounded-xl shadow-md transition-transform duration-200 group-hover:scale-105" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Emblema Fluxo Go">
-              <defs>
-                <linearGradient id="fgGradNav" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stop-color="#fb923c" />
-                  <stop offset="32%" stop-color="#22c55e" />
-                  <stop offset="68%" stop-color="#22d3ee" />
-                  <stop offset="100%" stop-color="#e879f9" />
-                </linearGradient>
-              </defs>
-              <rect x="2" y="2" width="60" height="60" rx="16" fill="#0b1222" stroke="url(#fgGradNav)" stroke-width="2.5" />
-              <path d="M32 10C21.5 10 13 18.4 13 28.8C13 41.2 32 54 32 54C32 54 51 41.2 51 28.8C51 18.4 42.5 10 32 10Z" stroke="url(#fgGradNav)" stroke-width="2.5" fill="rgba(15, 23, 42, 0.55)" />
-              <path d="M21 23H31M21 23V35M21 29H28.5" stroke="url(#fgGradNav)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
-              <path d="M43 24.5C41.5 22.8 39.3 22 36.8 22C33.2 22 30.8 24.6 30.8 28.5C30.8 32.4 33.2 35 36.8 35C39.8 35 42.2 33.2 42.6 30.2H37.2" stroke="url(#fgGradNav)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-          </div>
+  <!-- Barra de topo -->
+  <header class="sticky top-0 z-40 glass-panel border-b border-white/10">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <a href="#topo" class="flex items-center gap-3 group">
+        <span class="w-10 h-10 rounded-xl overflow-hidden border border-white/15 bg-bgCard flex items-center justify-center shrink-0">
+          <img
+            src="./assets/logo-fg-neon.png"
+            alt="Logo Fluxo Go"
+            class="w-full h-full object-cover"
+            onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+          />
+          <span class="hidden w-full h-full items-center justify-center font-extrabold text-sm neon-gradient-text">FG</span>
+        </span>
+        <div>
+          <span class="font-extrabold tracking-tight text-lg block leading-none">Fluxo Go</span>
+          <span class="text-[11px] text-slate-400">Coromandel/MG • Até 25 mil hab.</span>
+        </div>
+      </a>
 
-          <div class="leading-tight">
-            <span class="block text-lg sm:text-xl font-black tracking-tight brand-gradient-text">Fluxo Go</span>
-            <span class="hidden sm:block text-[11px] font-medium text-slate-400 tracking-wide">Seu compromisso é nossa missão!</span>
-          </div>
+      <nav class="hidden md:flex items-center gap-6 text-sm text-slate-300">
+        <a href="#vantagens" class="hover:text-white transition">Por que Fluxo Go</a>
+        <a href="#simuladores" class="hover:text-white transition">Simuladores</a>
+        <a href="#campanhas" class="hover:text-white transition">Campanhas</a>
+        <a href="#baixar" class="hover:text-white transition">Baixar App</a>
+        <a href="#contato" class="hover:text-white transition">Contato</a>
+      </nav>
+
+      <div class="flex items-center gap-2.5">
+        <a
+          href="https://www.instagram.com/fluxogooficial?dmpr=MXN1M2phc2dvcDE5MQ=="
+          target="_blank"
+          rel="noopener noreferrer"
+          class="hidden sm:inline-flex items-center px-3 py-2 rounded-lg text-xs font-semibold bg-white/5 hover:bg-white/10 border border-white/10 transition"
+        >
+          @fluxogooficial
         </a>
-
-        <!-- Navegação Desktop -->
-        <nav class="hidden xl:flex items-center gap-5 text-sm font-medium text-slate-300" aria-label="Navegação principal">
-          <a href="#cidades-pequenas" class="hover:text-cyan-300 transition-colors py-2">Cidades até 25 mil</a>
-          <a href="#tarifa-transparente" class="hover:text-cyan-300 transition-colors py-2">A partir de R$ 8,99</a>
-          <a href="#campanhas" class="hover:text-cyan-300 transition-colors py-2">Campanhas & Artes</a>
-          <a href="#como-funciona" class="hover:text-cyan-300 transition-colors py-2">Como funciona</a>
-          <a href="#expansao" class="hover:text-cyan-300 transition-colors py-2">Contato & Expansão</a>
-          <a href="#easypanel-guide" class="hover:text-cyan-300 transition-colors py-2">Easypanel / .env</a>
-        </nav>
-
-        <!-- Ações Rápidas: Instagram + Baixar App + Menu Mobile -->
-        <div class="flex items-center gap-2 sm:gap-2.5">
-          <a
-            href="https://www.instagram.com/fluxogooficial?dmpr=MXN1M2phc2dvcDE5MQ=="
-            target="_blank"
-            rel="noopener noreferrer"
-            class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-900 border border-fuchsia-400/35 text-fuchsia-300 hover:bg-slate-800 hover:border-fuchsia-300 text-xs font-bold transition-colors shrink-0"
-            aria-label="Instagram oficial do Fluxo Go"
-          >
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-              <rect x="2" y="2" width="20" height="20" rx="5" />
-              <circle cx="12" cy="12" r="4" />
-              <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
-            </svg>
-            <span>@fluxogooficial</span>
-          </a>
-
-          <a
-            href="https://play.google.com/store/apps/details?id=pss.fluxogo"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="brand-gradient-bg text-slate-950 font-extrabold text-xs sm:text-sm px-4 py-2.5 sm:px-5 sm:py-3 rounded-xl shadow-lg hover:brightness-110 transition-all shrink-0"
-          >
-            Baixar Android
-          </a>
-
-          <button id="mobileMenuBtn" type="button" class="xl:hidden p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-200 hover:border-cyan-400 transition-colors" aria-label="Abrir menu de navegação" aria-expanded="false">
-            <svg id="menuIconOpen" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-            </svg>
-            <svg id="menuIconClose" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-      </div>
-
-      <!-- Menu Dropdown Mobile -->
-      <div id="mobileMenu" class="hidden xl:hidden pb-4 pt-2 border-t border-slate-800/80">
-        <div class="flex flex-col space-y-1 text-sm font-medium text-slate-200">
-          <a href="#cidades-pequenas" class="mobile-link px-3 py-2.5 rounded-lg hover:bg-slate-900 hover:text-cyan-300">Por que cidades até 25 mil?</a>
-          <a href="#tarifa-transparente" class="mobile-link px-3 py-2.5 rounded-lg hover:bg-slate-900 hover:text-cyan-300">Corridas a partir de R$ 8,99</a>
-          <a href="#campanhas" class="mobile-link px-3 py-2.5 rounded-lg hover:bg-slate-900 hover:text-cyan-300">5% Indique e Ganhe + Sorteio Pix R$ 500</a>
-          <a href="#como-funciona" class="mobile-link px-3 py-2.5 rounded-lg hover:bg-slate-900 hover:text-cyan-300">Passageiros e Motoristas</a>
-          <a href="#expansao" class="mobile-link px-3 py-2.5 rounded-lg hover:bg-slate-900 hover:text-cyan-300">Contato e Expansão</a>
-          <a href="#easypanel-guide" class="mobile-link px-3 py-2.5 rounded-lg hover:bg-slate-900 hover:text-cyan-300">Deploy Easypanel & Variáveis (.env)</a>
-          <a href="https://www.instagram.com/fluxogooficial?dmpr=MXN1M2phc2dvcDE5MQ==" target="_blank" rel="noopener noreferrer" class="mobile-link px-3 py-2.5 rounded-lg text-fuchsia-300 hover:bg-slate-900">
-            Instagram: @fluxogooficial ↗
-          </a>
-        </div>
+        <a
+          href="https://play.google.com/store/apps/details?id=pss.fluxogo"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center px-4 py-2 rounded-lg text-xs sm:text-sm font-bold text-white bg-gradient-to-r from-neonOrange via-neonPink to-neonPurple hover:opacity-95 transition shadow-lg shadow-neonPink/20"
+        >
+          Baixar Android
+        </a>
       </div>
     </div>
   </header>
 
-  <main id="topo">
-    <!-- =======================================================================
-         2. HERO SECTION — LEMA OFICIAL, COROMANDEL/MG, ANDROID & IOS EM BREVE
-         ======================================================================= -->
-    <section class="relative pt-10 pb-16 sm:pt-14 sm:pb-24 lg:pt-20 lg:pb-28">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-
-          <!-- Coluna Esquerda -->
-          <div class="lg:col-span-7 space-y-6 text-center lg:text-left">
-            <!-- Badges de Operação e Lema -->
-            <div class="flex flex-wrap items-center justify-center lg:justify-start gap-2.5">
-              <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
-                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                Já operando em Coromandel/MG
-              </span>
-              <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-cyan-500/15 text-cyan-200 border border-cyan-400/30">
-                Cidades de até 25.000 habitantes
-              </span>
-              <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-amber-500/15 text-amber-300 border border-amber-400/35">
-                Seu compromisso é nossa missão!
-              </span>
-            </div>
-
-            <!-- Título Principal -->
-            <h1 class="text-3xl sm:text-5xl lg:text-[3.3rem] font-black tracking-tight leading-[1.08] text-white">
-              O app de mobilidade que cabe no seu bolso!
-              <span class="block mt-2 brand-gradient-text text-2xl sm:text-4xl lg:text-[2.35rem]">
-                Seu compromisso é nossa missão!
-              </span>
-            </h1>
-
-            <!-- Subtítulo -->
-            <p class="text-base sm:text-lg text-slate-300 max-w-2xl mx-auto lg:mx-0 leading-relaxed">
-              Enquanto grandes plataformas como <strong class="text-white">Uber e 99</strong> não atuam em cidades pequenas, o <strong class="text-white">Fluxo Go</strong> (<span class="text-cyan-300 font-semibold">fluxogoapp.com.br</span>) atende municípios de até <strong class="text-cyan-300">25 mil habitantes</strong> — já em operação em <strong class="text-emerald-300">Coromandel/MG</strong> — com corridas a partir de <strong class="text-amber-300">R$ 8,99</strong>, sem surpresa e sem acréscimo.
-            </p>
-
-            <!-- Botões de Download (Android ativo, iOS em breve) + Instagram -->
-            <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-center lg:justify-start gap-3.5 pt-1">
-              <a
-                href="https://play.google.com/store/apps/details?id=pss.fluxogo"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="brand-gradient-bg text-slate-950 font-extrabold text-sm sm:text-base px-6 py-4 rounded-2xl shadow-neon hover:brightness-110 transition-all text-center flex items-center justify-center gap-2.5"
-              >
-                <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d="M3 20.5v-17c0-.83.94-1.3 1.6-.8l14 8.5c.6.37.6 1.23 0 1.6l-14 8.5c-.66.5-1.6.03-1.6-.8z" />
-                </svg>
-                <span>Baixar no Google Play (Android)</span>
-              </a>
-
-              <div
-                class="px-5 py-4 rounded-2xl font-bold text-sm bg-slate-900/75 text-slate-300 border border-slate-700/90 flex items-center justify-center gap-2 select-none"
-                title="Versão iOS em desenvolvimento para breve lançamento"
-              >
-                <svg class="w-5 h-5 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d="M16.36 13.4c.03 2.86 2.51 3.81 2.54 3.82-.02.07-.4 1.37-1.31 2.7-.79 1.15-1.61 2.3-2.9 2.32-1.27.02-1.68-.75-3.13-.75-1.45 0-1.91.73-3.11.77-1.25.05-2.2-1.25-3-2.4-1.63-2.35-2.87-6.64-1.2-9.54.83-1.44 2.31-2.35 3.92-2.37 1.22-.02 2.38.82 3.13.82.75 0 2.16-1.01 3.64-.86.62.03 2.36.25 3.48 1.89-.09.06-2.08 1.21-2.06 3.64zM14.55 6.4c.66-.8 1.11-1.91.99-3.02-.95.04-2.11.63-2.79 1.43-.61.7-1.14 1.84-1 2.93 1.06.08 2.14-.54 2.8-1.34z" />
-                </svg>
-                <span>iOS — Em breve</span>
-              </div>
-
-              <a
-                href="https://www.instagram.com/fluxogooficial?dmpr=MXN1M2phc2dvcDE5MQ=="
-                target="_blank"
-                rel="noopener noreferrer"
-                class="px-5 py-4 rounded-2xl font-bold text-sm bg-slate-900/90 text-fuchsia-200 border border-fuchsia-400/40 hover:bg-slate-800 hover:border-fuchsia-300 transition-all text-center flex items-center justify-center gap-2"
-              >
-                <svg class="w-4 h-4 text-fuchsia-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-                  <rect x="2" y="2" width="20" height="20" rx="5" />
-                  <circle cx="12" cy="12" r="4" />
-                  <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
-                </svg>
-                <span>Instagram @fluxogooficial</span>
-              </a>
-            </div>
-
-            <!-- Contatos Oficiais -->
-            <div class="pt-2 flex flex-wrap items-center justify-center lg:justify-start gap-x-6 gap-y-2 text-xs sm:text-sm text-slate-400">
-              <span>WhatsApp / 0800: <strong class="text-emerald-300 font-semibold">0800 000 4185</strong></span>
-              <span>Dúvidas: <strong class="text-cyan-300 font-semibold">(34) 92002-1971</strong></span>
-              <span>E-mail: <strong class="text-amber-300 font-semibold">fluxogo@netminas.com</strong></span>
-            </div>
-          </div>
-
-          <!-- Coluna Direita: Slot do Mascote Oficial + Fallback SVG -->
-          <div class="lg:col-span-5">
-            <div class="neon-panel rounded-3xl p-5 sm:p-7 shadow-neon relative overflow-hidden">
-              <div class="flex items-center justify-between gap-2 mb-4">
-                <span class="px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-cyan-400/15 text-cyan-300 border border-cyan-400/30">
-                  Mascote Oficial Fluxo Go
-                </span>
-                <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-amber-400/15 text-amber-300 border border-amber-400/30">
-                  Coromandel / MG
-                </span>
-              </div>
-
-              <!--
-                SLOT OFICIAL DO MASCOTE:
-                Suba a imagem oficial do mascote para ./assets/mascote-fluxo-go.jpg no Easypanel.
-                Enquanto o arquivo não estiver lá, o SVG abaixo é exibido automaticamente.
-              -->
-              <div class="animate-float-slow mx-auto max-w-[285px] sm:max-w-[310px]">
-                <img
-                  src="./assets/mascote-fluxo-go.jpg"
-                  alt="Mascote oficial do Fluxo Go — O app de mobilidade que cabe no seu bolso!"
-                  class="w-full h-auto rounded-2xl object-contain shadow-lg"
-                  onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"
-                />
-
-                <svg class="hidden w-full h-auto drop-shadow-[0_14px_28px_rgba(34,211,238,0.22)]" viewBox="0 0 320 330" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mascote robô simpático do Fluxo Go com detalhes néon">
-                  <defs>
-                    <linearGradient id="botNeon" x1="40" y1="20" x2="280" y2="310" gradientUnits="userSpaceOnUse">
-                      <stop offset="0%" stop-color="#fb923c" />
-                      <stop offset="32%" stop-color="#22c55e" />
-                      <stop offset="68%" stop-color="#22d3ee" />
-                      <stop offset="100%" stop-color="#e879f9" />
-                    </linearGradient>
-                    <linearGradient id="botBody" x1="90" y1="145" x2="230" y2="300" gradientUnits="userSpaceOnUse">
-                      <stop offset="0%" stop-color="#1e293b" />
-                      <stop offset="100%" stop-color="#090d16" />
-                    </linearGradient>
-                  </defs>
-
-                  <circle cx="160" cy="155" r="112" fill="url(#botNeon)" opacity="0.12" />
-                  <line x1="108" y1="68" x2="92" y2="34" stroke="url(#botNeon)" stroke-width="5" stroke-linecap="round" />
-                  <circle cx="91" cy="30" r="8" fill="#fb923c" />
-                  <line x1="212" y1="68" x2="228" y2="34" stroke="url(#botNeon)" stroke-width="5" stroke-linecap="round" />
-                  <circle cx="229" cy="30" r="8" fill="#e879f9" />
-
-                  <rect x="76" y="64" width="168" height="116" rx="44" fill="url(#botBody)" stroke="url(#botNeon)" stroke-width="4" />
-                  <rect x="58" y="96" width="18" height="52" rx="9" fill="#0f172a" stroke="#22d3ee" stroke-width="3" />
-                  <rect x="244" y="96" width="18" height="52" rx="9" fill="#0f172a" stroke="#e879f9" stroke-width="3" />
-
-                  <rect x="94" y="84" width="132" height="76" rx="28" fill="#050811" stroke="rgba(148,163,184,0.25)" stroke-width="2" />
-                  <path d="M116 116C121 105 135 105 140 116" stroke="#22d3ee" stroke-width="6" stroke-linecap="round" />
-                  <path d="M180 116C185 105 199 105 204 116" stroke="#e879f9" stroke-width="6" stroke-linecap="round" />
-                  <circle cx="114" cy="128" r="5" fill="#fb7185" opacity="0.55" />
-                  <circle cx="206" cy="128" r="5" fill="#fb7185" opacity="0.55" />
-                  <path d="M138 134C146 146 174 146 182 134" stroke="url(#botNeon)" stroke-width="5.5" stroke-linecap="round" />
-
-                  <rect x="104" y="188" width="112" height="106" rx="32" fill="url(#botBody)" stroke="url(#botNeon)" stroke-width="3.5" />
-                  <circle cx="160" cy="232" r="24" fill="#070b14" stroke="url(#botNeon)" stroke-width="3" />
-                  <text x="160" y="238" text-anchor="middle" fill="#ffffff" font-family="Inter, sans-serif" font-weight="900" font-size="18">FG</text>
-                  <rect x="128" y="268" width="64" height="8" rx="4" fill="#22d3ee" opacity="0.55" />
-
-                  <path d="M104 214C78 214 66 196 72 172" stroke="url(#botNeon)" stroke-width="10" stroke-linecap="round" fill="none" />
-                  <circle cx="72" cy="166" r="11" fill="#1e293b" stroke="#22c55e" stroke-width="3" />
-                  <path d="M216 214C244 218 254 240 246 264" stroke="url(#botNeon)" stroke-width="10" stroke-linecap="round" fill="none" />
-                  <circle cx="245" cy="268" r="10" fill="#1e293b" stroke="#22d3ee" stroke-width="3" />
-                </svg>
-              </div>
-
-              <div class="mt-4 pt-4 border-t border-slate-800/90 flex items-center justify-between gap-3">
-                <div>
-                  <p class="text-xs text-slate-400">Corridas na cidade</p>
-                  <p class="text-lg font-black text-white">A partir de <span class="text-amber-300">R$ 8,99</span></p>
-                </div>
-                <a href="#simulador-corrida" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 font-bold text-xs border border-cyan-400/30 transition-colors">
-                  Simular corrida →
-                </a>
-              </div>
-            </div>
-          </div>
-
+  <!-- Hero Principal -->
+  <section id="topo" class="relative overflow-hidden pt-10 pb-16 sm:pt-14 sm:pb-24">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 grid lg:grid-cols-12 gap-10 items-center">
+      <div class="lg:col-span-7 space-y-6">
+        <div class="inline-flex flex-wrap items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-medium text-slate-200">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span>Atuando em <strong>Coromandel/MG</strong></span>
+          <span class="text-slate-500">•</span>
+          <span>Cidades até <strong>25.000 habitantes</strong></span>
         </div>
-      </div>
-    </section>
 
-    <!-- =======================================================================
-         3. POR QUE CIDADES ATÉ 25 MIL HABITANTES? (GAP UBER & 99)
-         ======================================================================= -->
-    <section id="cidades-pequenas" class="py-16 sm:py-24 border-t border-slate-800/70 bg-slate-950/55">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="max-w-3xl mx-auto text-center space-y-4 mb-12 sm:mb-16">
-          <span class="inline-block px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-cyan-500/15 text-cyan-300 border border-cyan-400/30">
-            Cidades até 25.000 Habitantes
+        <p class="text-sm sm:text-base font-bold uppercase tracking-wider text-neonCyan">
+          Seu compromisso é nossa missão!
+        </p>
+
+        <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.12]">
+          Mobilidade urbana de verdade onde os grandes apps não chegam:
+          <span class="neon-gradient-text">corridas a partir de R$ 8,99.</span>
+        </h1>
+
+        <p class="text-base sm:text-lg text-slate-300 leading-relaxed max-w-2xl">
+          Enquanto plataformas gigantes ignoram municípios menores, o <strong class="text-white">Fluxo Go</strong> conecta passageiros e motoristas locais com preço justo, transparência, <strong class="text-neonGold">5% acumulativo</strong> por indicação e <strong class="text-white">sorteio de R$ 500 no Pix</strong>.
+        </p>
+
+        <div class="flex flex-wrap items-center gap-3.5 pt-1">
+          <a
+            href="https://play.google.com/store/apps/details?id=pss.fluxogo"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center justify-center px-6 py-3.5 rounded-xl font-bold text-sm sm:text-base text-white bg-gradient-to-r from-neonOrange via-neonPink to-neonPurple hover:brightness-110 transition shadow-xl shadow-neonPink/25"
+          >
+            Disponível no Google Play
+          </a>
+          <span class="inline-flex items-center px-4 py-3.5 rounded-xl font-semibold text-xs sm:text-sm text-slate-300 bg-white/5 border border-white/10">
+            iOS (App Store): <strong class="ml-1.5 text-neonCyan">Em breve</strong>
           </span>
-          <h2 class="text-2xl sm:text-4xl font-black tracking-tight text-white">
-            Uber e 99 não atuam nas cidades pequenas. Nós sim — a começar por Coromandel/MG.
-          </h2>
-          <p class="text-sm sm:text-base text-slate-300 leading-relaxed">
-            Seu compromisso é nossa missão! Desenvolvemos o Fluxo Go para atender municípios de até <strong class="text-white">25 mil habitantes</strong> com praticidade, tarifa justa e suporte próximo a quem vive na cidade.
-          </p>
+          <a
+            href="#contato"
+            class="inline-flex items-center justify-center px-5 py-3.5 rounded-xl font-semibold text-sm text-slate-200 hover:bg-white/5 border border-white/15 transition"
+          >
+            Levar para minha cidade
+          </a>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          <div class="neon-panel rounded-2xl p-6 space-y-3 shadow-card">
-            <div class="w-11 h-11 rounded-xl bg-orange-500/15 border border-orange-400/30 flex items-center justify-center text-orange-300 font-black">01</div>
-            <h3 class="text-lg font-extrabold text-white">Espaço deixado por Uber e 99</h3>
-            <p class="text-sm text-slate-300 leading-relaxed">
-              Grandes apps priorizam metrópoles e deixam cidades pequenas sem operação estável. O Fluxo Go nasce focado no interior.
-            </p>
+        <div class="grid grid-cols-3 gap-3 sm:gap-4 pt-4 border-t border-white/10 max-w-xl">
+          <div class="bg-bgCard/80 rounded-xl p-3 border border-white/10">
+            <div class="text-lg sm:text-2xl font-extrabold text-neonGold">R$ 8,99</div>
+            <div class="text-[11px] sm:text-xs text-slate-400">Corridas a partir de</div>
           </div>
-
-          <div class="neon-panel rounded-2xl p-6 space-y-3 shadow-card">
-            <div class="w-11 h-11 rounded-xl bg-cyan-500/15 border border-cyan-400/30 flex items-center justify-center text-cyan-300 font-black">02</div>
-            <h3 class="text-lg font-extrabold text-white">Para passageiros do dia a dia</h3>
-            <p class="text-sm text-slate-300 leading-relaxed">
-              Corridas rápidas e acessíveis a partir de <strong class="text-amber-300">R$ 8,99</strong>, sem surpresa e sem acréscimo escondido.
-            </p>
+          <div class="bg-bgCard/80 rounded-xl p-3 border border-white/10">
+            <div class="text-lg sm:text-2xl font-extrabold text-neonCyan">5%</div>
+            <div class="text-[11px] sm:text-xs text-slate-400">Acumulativo por indicação</div>
           </div>
-
-          <div class="neon-panel rounded-2xl p-6 space-y-3 shadow-card">
-            <div class="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-emerald-300 font-black">03</div>
-            <h3 class="text-lg font-extrabold text-white">Para motoristas locais</h3>
-            <p class="text-sm text-slate-300 leading-relaxed">
-              Geração de renda na própria cidade com rotas urbanas curtas, agilidade e atendimento direto.
-            </p>
-          </div>
-
-          <div class="neon-panel rounded-2xl p-6 space-y-3 shadow-card">
-            <div class="w-11 h-11 rounded-xl bg-fuchsia-500/15 border border-fuchsia-400/30 flex items-center justify-center text-fuchsia-300 font-black">04</div>
-            <h3 class="text-lg font-extrabold text-white">Fortalecimento da cidade</h3>
-            <p class="text-sm text-slate-300 leading-relaxed">
-              Mobilidade acessível facilita o acesso ao comércio, serviços, saúde e compromissos locais.
-            </p>
+          <div class="bg-bgCard/80 rounded-xl p-3 border border-white/10">
+            <div class="text-lg sm:text-2xl font-extrabold text-neonPink">R$ 500</div>
+            <div class="text-[11px] sm:text-xs text-slate-400">Sorteio no Pix (31/12)</div>
           </div>
         </div>
       </div>
-    </section>
 
-    <!-- =======================================================================
-         4. TARIFA A PARTIR DE R$ 8,99 + SIMULADORES INTERATIVOS
-         ======================================================================= -->
-    <section id="tarifa-transparente" class="py-16 sm:py-24 border-t border-slate-800/70">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+      <!-- Card Mascote Oficial -->
+      <div class="lg:col-span-5">
+        <div class="relative rounded-3xl bg-bgCard neon-border p-5 sm:p-6 overflow-hidden">
+          <div class="flex items-center justify-between mb-4">
+            <span class="text-xs font-semibold uppercase tracking-wider text-neonCyan">Mascote Oficial Fluxo Go</span>
+            <span class="text-xs px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-slate-300">Coromandel/MG</span>
+          </div>
 
-          <!-- Coluna Esquerda: Preço Justo -->
-          <div class="lg:col-span-5 space-y-5">
-            <span class="inline-block px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-500/15 text-amber-300 border border-amber-400/30">
-              Preço Justo e Transparente
-            </span>
-
-            <h2 class="text-2xl sm:text-4xl font-black tracking-tight text-white leading-tight">
-              Corridas a partir de <span class="text-amber-300">R$ 8,99</span>
-              <span class="block text-xl sm:text-2xl text-cyan-300 mt-1">Sem surpresa. Sem acréscimo.</span>
-            </h2>
-
-            <p class="text-sm sm:text-base text-slate-300 leading-relaxed">
-              Preço justo e transparente de verdade! Pensado para os trajetos cotidianos de quem mora em cidades pequenas, com clareza antes de confirmar.
-            </p>
-
-            <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 space-y-2 text-xs sm:text-sm text-slate-300">
-              <p><strong class="text-white">• Tarifa inicial:</strong> a partir de R$ 8,99.</p>
-              <p><strong class="text-white">• Transparência:</strong> sem surpresa ou acréscimo indevido.</p>
-              <p><strong class="text-white">• Lema:</strong> <span class="text-amber-300 font-semibold">"Seu compromisso é nossa missão!"</span></p>
+          <div class="rounded-2xl overflow-hidden bg-bgBase/80 border border-white/10 aspect-[4/5] flex items-center justify-center relative">
+            <img
+              src="./assets/mascote-robo.png"
+              alt="Mascote oficial do Fluxo Go"
+              class="w-full h-full object-cover cursor-pointer"
+              onclick="openImageModal('./assets/mascote-robo.png', 'Mascote Oficial Fluxo Go — Seu compromisso é nossa missão!')"
+              onerror="this.style.display='none'; document.getElementById('mascoteFallback').style.display='flex';"
+            />
+            <div id="mascoteFallback" class="hidden w-full h-full flex-col items-center justify-center p-6 text-center space-y-3">
+              <svg viewBox="0 0 220 220" class="w-44 h-44" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <linearGradient id="fgGrad" x1="0" y1="0" x2="220" y2="220" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#ff7a18"/>
+                    <stop offset="50%" stop-color="#ff2e93"/>
+                    <stop offset="100%" stop-color="#22d3ee"/>
+                  </linearGradient>
+                </defs>
+                <rect x="45" y="38" width="130" height="105" rx="34" fill="#131e33" stroke="url(#fgGrad)" stroke-width="4"/>
+                <circle cx="88" cy="88" r="11" fill="#22d3ee"/>
+                <circle cx="132" cy="88" r="11" fill="#ff2e93"/>
+                <path d="M84 114C94 124 126 124 136 114" stroke="#fbbf24" stroke-width="5" stroke-linecap="round"/>
+                <rect x="65" y="152" width="90" height="46" rx="16" fill="#0e1626" stroke="url(#fgGrad)" stroke-width="3"/>
+                <text x="110" y="182" text-anchor="middle" fill="#ffffff" font-size="22" font-weight="800">FG</text>
+              </svg>
+              <p class="text-sm font-bold text-white">Seu compromisso é nossa missão!</p>
+              <p class="text-xs text-slate-400">Coloque a imagem do mascote em <code class="text-neonCyan">./assets/mascote-robo.png</code></p>
             </div>
           </div>
 
-          <!-- Coluna Direita: Simulador de Estimativa de Corrida -->
-          <div id="simulador-corrida" class="lg:col-span-7 neon-panel rounded-3xl p-6 sm:p-8 shadow-card space-y-6">
-            <div class="flex items-center justify-between gap-2">
-              <div>
-                <h3 class="text-lg sm:text-xl font-black text-white">Simulador de Estimativa de Corrida</h3>
-                <p class="text-xs sm:text-sm text-slate-400">Estimativa ilustrativa a partir de R$ 8,99 para trajetos locais</p>
-              </div>
-              <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
-                R$ 8,99+
-              </span>
-            </div>
-
-            <div class="space-y-2">
-              <div class="flex items-center justify-between text-sm">
-                <label for="rideDistance" class="font-semibold text-slate-200">Distância aproximada do trajeto</label>
-                <span id="rideDistanceValue" class="font-black text-cyan-300 text-base">2,5 km</span>
-              </div>
-              <input id="rideDistance" type="range" min="1" max="15" step="0.5" value="2.5" class="fluxo-slider" />
-              <div class="flex justify-between text-[11px] text-slate-500">
-                <span>1,0 km</span>
-                <span>8,0 km</span>
-                <span>15,0 km</span>
-              </div>
-            </div>
-
-            <div class="space-y-2">
-              <label for="rideType" class="block text-sm font-semibold text-slate-200">Perfil do trajeto urbano</label>
-              <select id="rideType" class="w-full px-4 py-3 rounded-xl bg-slate-950/90 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400">
-                <option value="bairro_centro" selected>Bairro → Centro / Comércio local</option>
-                <option value="rotina_diaria">Trabalho / Escola / Rotina diária</option>
-                <option value="transversal">Entre bairros mais distantes</option>
-              </select>
-            </div>
-
-            <div class="rounded-2xl bg-slate-950/90 border border-cyan-400/25 p-5 space-y-1.5">
-              <span class="text-xs uppercase tracking-wider font-bold text-slate-400">Faixa estimada ilustrativa</span>
-              <div id="rideEstimateOutput" class="text-2xl sm:text-3xl font-black brand-gradient-text">
-                R$ 8,99 – R$ 11,50
-              </div>
-              <p class="text-xs text-slate-400">
-                Valor ilustrativo para simulação no site. O valor oficial da corrida aparece no app Fluxo Go antes da solicitação.
-              </p>
-            </div>
-          </div>
-
-        </div>
-
-        <!-- Simulador de Bônus de 5% Acumulativo (Indique e Ganhe) -->
-        <div class="neon-panel rounded-3xl p-6 sm:p-8 shadow-card">
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <div class="lg:col-span-7 space-y-5">
-              <div>
-                <span class="inline-block px-3 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-fuchsia-500/15 text-fuchsia-300 border border-fuchsia-400/30 mb-2">
-                  Indique e Ganhe — 5% Acumulativo
-                </span>
-                <h3 class="text-xl font-black text-white">Simulador de Bônus de Indicação (5%)</h3>
-                <p class="text-xs sm:text-sm text-slate-400">Veja uma estimativa ilustrativa de 5% acumulativo sobre corridas dos seus indicados</p>
-              </div>
-
-              <div class="space-y-2">
-                <div class="flex justify-between text-sm">
-                  <label for="refCount" class="font-semibold text-slate-200">Amigos indicados ativos</label>
-                  <span id="refCountValue" class="font-black text-fuchsia-300">10 amigos</span>
-                </div>
-                <input id="refCount" type="range" min="1" max="100" step="1" value="10" class="fluxo-slider" />
-              </div>
-
-              <div class="space-y-2">
-                <div class="flex justify-between text-sm">
-                  <label for="refRidesPerMonth" class="font-semibold text-slate-200">Corridas por indicado no mês</label>
-                  <span id="refRidesPerMonthValue" class="font-black text-cyan-300">12 corridas</span>
-                </div>
-                <input id="refRidesPerMonth" type="range" min="1" max="60" step="1" value="12" class="fluxo-slider" />
-              </div>
-
-              <div class="space-y-2">
-                <div class="flex justify-between text-sm">
-                  <label for="refAvgTicket" class="font-semibold text-slate-200">Valor médio por corrida</label>
-                  <span id="refAvgTicketValue" class="font-black text-amber-300">R$ 12,00</span>
-                </div>
-                <input id="refAvgTicket" type="range" min="8.99" max="35" step="0.5" value="12" class="fluxo-slider" />
-              </div>
-            </div>
-
-            <div class="lg:col-span-5 rounded-2xl bg-slate-950/90 border border-fuchsia-400/30 p-6 space-y-4">
-              <div>
-                <p class="text-xs uppercase tracking-wider font-bold text-slate-400">Volume mensal simulado</p>
-                <p id="refTotalVolume" class="text-lg font-bold text-slate-200">R$ 1.440,00</p>
-              </div>
-
-              <div class="pt-3 border-t border-slate-800">
-                <p class="text-xs uppercase tracking-wider font-bold text-fuchsia-300">Estimativa de 5% acumulativo</p>
-                <p id="refEstimatedBonus" class="text-3xl font-black brand-gradient-text mt-1">R$ 72,00 / mês</p>
-              </div>
-
-              <p class="text-[11px] text-slate-400 leading-relaxed">
-                Simulação ilustrativa. Regras de elegibilidade, acúmulo e prazos seguem o regulamento vigente da campanha.
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- =======================================================================
-         5. CAMPANHAS DAS ARTES (5% ACUMULATIVO & SORTEIO PIX R$ 500) + GALERIA
-         ======================================================================= -->
-    <section id="campanhas" class="py-16 sm:py-24 border-t border-slate-800/70 bg-slate-950/55">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-        <div class="max-w-3xl mx-auto text-center space-y-4">
-          <span class="inline-block px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-500/15 text-amber-300 border border-amber-400/30">
-            Campanhas & Artes Oficiais
-          </span>
-          <h2 class="text-2xl sm:text-4xl font-black tracking-tight text-white">
-            5% Acumulativo no Indique e Ganhe e Sorteio de R$ 500 no Pix
-          </h2>
-          <p class="text-sm sm:text-base text-slate-300">
-            Confira os destaques das campanhas promocionais e visualize os slots das artes oficiais (com opção de ampliar em modal).
-          </p>
-        </div>
-
-        <!-- Destaques das Duas Campanhas -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          <!-- Campanha 1: Indique e Ganhe 5% -->
-          <div class="neon-panel rounded-3xl p-6 sm:p-8 space-y-4 shadow-card">
-            <div class="flex items-center justify-between gap-2">
-              <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-fuchsia-500/15 text-fuchsia-300 border border-fuchsia-400/30">
-                5% Acumulativo
-              </span>
-              <span class="text-xs font-bold text-amber-300">Válido até 31 de dezembro</span>
-            </div>
-            <h3 class="text-xl sm:text-2xl font-black text-white">Indique e Ganhe com o Fluxo Go!</h3>
-            <p class="text-sm text-slate-300 leading-relaxed">
-              Ganhe <strong class="text-fuchsia-300">5% acumulativo</strong> sobre as corridas dos seus indicados. Compartilhe seu código no app, seu amigo baixa e faz corridas, e você acumula bônus conforme as regras vigentes.
-            </p>
-          </div>
-
-          <!-- Campanha 2: Sorteio R$ 500 no Pix -->
-          <div class="neon-panel rounded-3xl p-6 sm:p-8 space-y-4 shadow-card">
-            <div class="flex items-center justify-between gap-2">
-              <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-amber-500/15 text-amber-300 border border-amber-400/30">
-                Sorteio de R$ 500 no Pix
-              </span>
-              <span class="text-xs font-bold text-cyan-300">Dia 31 de dezembro</span>
-            </div>
-            <h3 class="text-xl sm:text-2xl font-black text-white">Aquele valor extra te ajudaria no fim do mês?</h3>
-            <p class="text-sm text-slate-300 leading-relaxed">
-              Baixe o aplicativo Fluxo Go, crie sua conta e use o app para concorrer ao sorteio de <strong class="text-amber-300">R$ 500 no Pix</strong> no dia <strong class="text-white">31 de dezembro</strong> (sujeito às regras e condições da campanha).
-            </p>
-          </div>
-        </div>
-
-        <!-- Galeria de Slots de Artes com Fallback SVG + Modal de Ampliação -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          <!-- Slot 1: Mascote -->
-          <div class="neon-panel rounded-2xl p-4 space-y-3 flex flex-col justify-between">
+          <div class="mt-4 pt-4 border-t border-white/10 flex items-center justify-between gap-3">
             <div>
-              <div class="aspect-[4/5] rounded-xl overflow-hidden bg-slate-900 border border-slate-800 flex items-center justify-center p-2">
-                <img
-                  src="./assets/mascote-fluxo-go.jpg"
-                  alt="Mascote Oficial Fluxo Go — Corridas a partir de R$ 8,99"
-                  class="w-full h-full object-cover rounded-lg"
-                  onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"
-                />
-                <div class="hidden text-center p-4 space-y-2">
-                  <div class="w-12 h-12 mx-auto rounded-xl brand-gradient-bg text-slate-950 font-black flex items-center justify-center">FG</div>
-                  <p class="text-xs font-bold text-white">Mascote Oficial</p>
-                  <p class="text-[11px] text-slate-400">./assets/mascote-fluxo-go.jpg</p>
-                </div>
-              </div>
-              <p class="mt-3 text-sm font-bold text-white">Mascote & R$ 8,99</p>
-              <p class="text-xs text-slate-400">Arquivo: ./assets/mascote-fluxo-go.jpg</p>
+              <p class="text-sm font-bold text-white">“Seu compromisso é nossa missão!”</p>
+              <p class="text-xs text-slate-400">Preço transparente, sem surpresa nem acréscimo.</p>
             </div>
-            <button type="button" data-preview-title="Mascote Oficial — Corridas a partir de R$ 8,99" data-preview-src="./assets/mascote-fluxo-go.jpg" data-preview-desc="O app de mobilidade que cabe no seu bolso! Corridas a partir de R$ 8,99 — Sem surpresa. Sem acréscimo." class="preview-art-btn w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 text-xs font-bold border border-slate-700 transition-colors cursor-pointer">
-              Ampliar visual
-            </button>
-          </div>
-
-          <!-- Slot 2: Logo FG Neon -->
-          <div class="neon-panel rounded-2xl p-4 space-y-3 flex flex-col justify-between">
-            <div>
-              <div class="aspect-[4/5] rounded-xl overflow-hidden bg-slate-900 border border-slate-800 flex items-center justify-center p-2">
-                <img
-                  src="./assets/logo-fg-neon.jpg"
-                  alt="Logo FG Neon Fluxo Go"
-                  class="w-full h-full object-cover rounded-lg"
-                  onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"
-                />
-                <div class="hidden text-center p-4 space-y-2">
-                  <div class="w-12 h-12 mx-auto rounded-xl brand-gradient-bg text-slate-950 font-black flex items-center justify-center">FG</div>
-                  <p class="text-xs font-bold text-white">Logo FG Neon</p>
-                  <p class="text-[11px] text-slate-400">./assets/logo-fg-neon.jpg</p>
-                </div>
-              </div>
-              <p class="mt-3 text-sm font-bold text-white">Logo FG Neon</p>
-              <p class="text-xs text-slate-400">Arquivo: ./assets/logo-fg-neon.jpg</p>
-            </div>
-            <button type="button" data-preview-title="Logo FG Neon — Fluxo Go" data-preview-src="./assets/logo-fg-neon.jpg" data-preview-desc="Identidade visual em gradiente néon — Seu compromisso é nossa missão!" class="preview-art-btn w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 text-xs font-bold border border-slate-700 transition-colors cursor-pointer">
-              Ampliar visual
-            </button>
-          </div>
-
-          <!-- Slot 3: Indique e Ganhe 5% -->
-          <div class="neon-panel rounded-2xl p-4 space-y-3 flex flex-col justify-between">
-            <div>
-              <div class="aspect-[4/5] rounded-xl overflow-hidden bg-slate-900 border border-slate-800 flex items-center justify-center p-2">
-                <img
-                  src="./assets/indique-ganhe.jpg"
-                  alt="Campanha Indique e Ganhe 5% Acumulativo Fluxo Go"
-                  class="w-full h-full object-cover rounded-lg"
-                  onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"
-                />
-                <div class="hidden text-center p-4 space-y-2">
-                  <div class="w-12 h-12 mx-auto rounded-xl bg-fuchsia-500/20 text-fuchsia-300 font-black flex items-center justify-center">5%</div>
-                  <p class="text-xs font-bold text-white">Indique e Ganhe 5%</p>
-                  <p class="text-[11px] text-slate-400">./assets/indique-ganhe.jpg</p>
-                </div>
-              </div>
-              <p class="mt-3 text-sm font-bold text-white">Indique e Ganhe (5%)</p>
-              <p class="text-xs text-slate-400">Arquivo: ./assets/indique-ganhe.jpg</p>
-            </div>
-            <button type="button" data-preview-title="Indique e Ganhe — 5% Acumulativo" data-preview-src="./assets/indique-ganhe.jpg" data-preview-desc="Ganhe 5% acumulativo sobre as corridas dos seus indicados (válido até 31 de dezembro conforme regulamento)." class="preview-art-btn w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 text-xs font-bold border border-slate-700 transition-colors cursor-pointer">
-              Ampliar visual
-            </button>
-          </div>
-
-          <!-- Slot 4: Sorteio R$ 500 no Pix -->
-          <div class="neon-panel rounded-2xl p-4 space-y-3 flex flex-col justify-between">
-            <div>
-              <div class="aspect-[4/5] rounded-xl overflow-hidden bg-slate-900 border border-slate-800 flex items-center justify-center p-2">
-                <img
-                  src="./assets/sorteio-500.jpg"
-                  alt="Sorteio de R$ 500 no Pix em 31 de dezembro — Fluxo Go"
-                  class="w-full h-full object-cover rounded-lg"
-                  onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"
-                />
-                <div class="hidden text-center p-4 space-y-2">
-                  <div class="w-12 h-12 mx-auto rounded-xl bg-amber-500/20 text-amber-300 font-black flex items-center justify-center">R$500</div>
-                  <p class="text-xs font-bold text-white">Sorteio Pix R$ 500</p>
-                  <p class="text-[11px] text-slate-400">./assets/sorteio-500.jpg</p>
-                </div>
-              </div>
-              <p class="mt-3 text-sm font-bold text-white">Sorteio Pix R$ 500</p>
-              <p class="text-xs text-slate-400">Arquivo: ./assets/sorteio-500.jpg</p>
-            </div>
-            <button type="button" data-preview-title="Sorteio de R$ 500 no Pix — 31 de Dezembro" data-preview-src="./assets/sorteio-500.jpg" data-preview-desc="Baixe o app, crie sua conta e use o Fluxo Go para concorrer ao sorteio de R$ 500 no Pix em 31 de dezembro." class="preview-art-btn w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 text-xs font-bold border border-slate-700 transition-colors cursor-pointer">
-              Ampliar visual
+            <button
+              type="button"
+              onclick="openImageModal('./assets/mascote-robo.png', 'Mascote Oficial Fluxo Go — Seu compromisso é nossa missão!')"
+              class="px-3 py-2 rounded-lg text-xs font-semibold bg-white/5 hover:bg-white/10 border border-white/10 transition shrink-0"
+            >
+              Ampliar
             </button>
           </div>
         </div>
-      </div>
-    </section>
-
-    <!-- =======================================================================
-         6. COMO FUNCIONA PARA PASSAGEIROS E MOTORISTAS
-         ======================================================================= -->
-    <section id="como-funciona" class="py-16 sm:py-24 border-t border-slate-800/70">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-        <div class="max-w-2xl space-y-2">
-          <span class="inline-block px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-cyan-500/15 text-cyan-300 border border-cyan-400/30">
-            Como Funciona
-          </span>
-          <h2 class="text-2xl sm:text-4xl font-black tracking-tight text-white">
-            Simples para passageiros e motoristas locais
-          </h2>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          <div class="neon-panel rounded-3xl p-6 sm:p-8 space-y-4 shadow-card">
-            <h3 class="text-xl font-black text-white">Para Passageiros</h3>
-            <ol class="space-y-3 text-sm text-slate-300">
-              <li><strong class="text-cyan-300">1. Baixe o app Android:</strong> Instale pelo Google Play (<span class="text-slate-200">pss.fluxogo</span>) e crie sua conta. Versão iOS em breve.</li>
-              <li><strong class="text-cyan-300">2. Chame sua corrida:</strong> Informe origem e destino na cidade com tarifa a partir de R$ 8,99.</li>
-              <li><strong class="text-cyan-300">3. Indique e participe:</strong> Compartilhe seu código de indicação (5% acumulativo) e use o app nas campanhas vigentes.</li>
-            </ol>
-          </div>
-
-          <div class="neon-panel rounded-3xl p-6 sm:p-8 space-y-4 shadow-card">
-            <h3 class="text-xl font-black text-white">Para Motoristas Parceiros</h3>
-            <ol class="space-y-3 text-sm text-slate-300">
-              <li><strong class="text-emerald-300">1. Cadastre-se na sua cidade:</strong> Atue em municípios de até 25 mil habitantes onde grandes apps não operam.</li>
-              <li><strong class="text-emerald-300">2. Atenda corridas locais:</strong> Faça trajetos urbanos com giro rápido e transparência.</li>
-              <li><strong class="text-emerald-300">3. Conte com suporte próximo:</strong> Atendimento pelo 0800 000 4185, (34) 92002-1971 e formulário no site.</li>
-            </ol>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- =======================================================================
-         7. FORMULÁRIO DE EXPANSÃO / CONTATO -> fluxogo@netminas.com
-         ======================================================================= -->
-    <section id="expansao" class="py-16 sm:py-24 border-t border-slate-800/70 bg-slate-950/55">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-
-          <div class="lg:col-span-5 space-y-5">
-            <span class="inline-block px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
-              Expansão & Contato Direto
-            </span>
-            <h2 class="text-2xl sm:text-4xl font-black tracking-tight text-white leading-tight">
-              Leve o Fluxo Go para sua cidade ou fale com nossa equipe
-            </h2>
-            <p class="text-sm sm:text-base text-slate-300 leading-relaxed">
-              Já atuando em <strong class="text-emerald-300">Coromandel/MG</strong> e expandindo para cidades de até <strong class="text-cyan-300">25.000 habitantes</strong>. As mensagens deste formulário podem ser enviadas para <strong class="text-amber-300">fluxogo@netminas.com</strong> via endpoint configurado no Easypanel ou via fallback <code class="text-cyan-300">mailto:</code>.
-            </p>
-
-            <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-5 space-y-2.5 text-xs sm:text-sm text-slate-300">
-              <p><strong class="text-white">E-mail de destino:</strong> <span class="text-amber-300 font-semibold">fluxogo@netminas.com</span></p>
-              <p><strong class="text-white">WhatsApp / 0800:</strong> <span class="text-emerald-300 font-semibold">0800 000 4185</span></p>
-              <p><strong class="text-white">Dúvidas:</strong> <span class="text-cyan-300 font-semibold">(34) 92002-1971</span></p>
-              <p><strong class="text-white">Instagram:</strong> <a href="https://www.instagram.com/fluxogooficial?dmpr=MXN1M2phc2dvcDE5MQ==" target="_blank" rel="noopener noreferrer" class="text-fuchsia-300 underline">@fluxogooficial</a></p>
-            </div>
-          </div>
-
-          <div class="lg:col-span-7 neon-panel rounded-3xl p-6 sm:p-8 shadow-card">
-            <h3 class="text-xl font-black text-white mb-1">Cadastro de Interesse / Mensagem</h3>
-            <p class="text-xs sm:text-sm text-slate-400 mb-6">
-              Envio configurado para tentar o endpoint (<code class="text-cyan-300">/api/contato</code> ou <code class="text-cyan-300">window.FLUXO_FORM_ENDPOINT</code>) e, caso não haja backend ainda, oferecer envio direto por <code class="text-amber-300">mailto:fluxogo@netminas.com</code>.
-            </p>
-
-            <form id="expansionForm" class="space-y-4" novalidate>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label for="leadName" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">Nome completo *</label>
-                  <input id="leadName" type="text" required placeholder="Ex.: Carlos Eduardo" class="w-full px-4 py-3 rounded-xl bg-slate-950/90 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400" />
-                </div>
-                <div>
-                  <label for="leadPhone" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">WhatsApp / Telefone *</label>
-                  <input id="leadPhone" type="tel" required placeholder="(34) 99999-9999" class="w-full px-4 py-3 rounded-xl bg-slate-950/90 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400" />
-                </div>
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label for="leadCity" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">Cidade / UF (até 25 mil hab.) *</label>
-                  <input id="leadCity" type="text" required placeholder="Ex.: Abadia dos Dourados / MG" class="w-full px-4 py-3 rounded-xl bg-slate-950/90 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400" />
-                </div>
-                <div>
-                  <label for="leadTopic" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">Assunto</label>
-                  <select id="leadTopic" class="w-full px-4 py-3 rounded-xl bg-slate-950/90 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400">
-                    <option value="Levar Fluxo Go para minha cidade">Levar Fluxo Go para minha cidade</option>
-                    <option value="Quero ser motorista parceiro">Quero ser motorista parceiro</option>
-                    <option value="Dúvidas sobre corridas / 5% / Sorteio">Dúvidas sobre corridas / 5% / Sorteio</option>
-                    <option value="Parceria comercial / prefeitura / comércio">Parceria comercial / local</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label for="leadMessage" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">Mensagem *</label>
-                <textarea id="leadMessage" rows="3" required placeholder="Escreva sua mensagem ou detalhes da sua cidade..." class="w-full px-4 py-3 rounded-xl bg-slate-950/90 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"></textarea>
-              </div>
-
-              <div id="formFeedback" class="hidden rounded-2xl p-4 text-sm border space-y-2" role="status" aria-live="polite"></div>
-
-              <div class="flex flex-wrap items-center gap-3">
-                <button id="submitFormBtn" type="submit" class="brand-gradient-bg text-slate-950 font-extrabold text-sm px-7 py-3.5 rounded-xl shadow-lg hover:brightness-110 transition-all cursor-pointer">
-                  Enviar mensagem para fluxogo@netminas.com
-                </button>
-              </div>
-            </form>
-          </div>
-
-        </div>
-      </div>
-    </section>
-
-    <!-- =======================================================================
-         8. GUIA EASYPANEL + VARIÁVEIS DE AMBIENTE (.env) + MODELO BACKEND
-         ======================================================================= -->
-    <section id="easypanel-guide" class="py-16 sm:py-24 border-t border-slate-800/70">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        <div class="max-w-3xl space-y-3">
-          <span class="inline-block px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-cyan-500/15 text-cyan-300 border border-cyan-400/30">
-            Deploy no Easypanel & E-mail SMTP
-          </span>
-          <h2 class="text-2xl sm:text-4xl font-black tracking-tight text-white">
-            Modelo de Variáveis de Ambiente (.env) e Envio para fluxogo@netminas.com
-          </h2>
-          <p class="text-sm sm:text-base text-slate-300 leading-relaxed">
-            Como este arquivo HTML roda no navegador, para enviar o formulário direto para <strong class="text-amber-300">fluxogo@netminas.com</strong> usando variáveis de ambiente no <strong class="text-white">Easypanel</strong>, você pode publicar um pequeno serviço/rota (ex.: Node.js/Express + Nodemailer) no mesmo projeto ou domínio e configurar as variáveis abaixo no painel do Easypanel.
-          </p>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          <!-- Bloco 1: Variáveis de Ambiente (.env) -->
-          <div class="neon-panel rounded-3xl p-6 space-y-4">
-            <div class="flex items-center justify-between gap-2">
-              <h3 class="text-base sm:text-lg font-extrabold text-white">1. Variáveis de Ambiente no Easypanel (.env)</h3>
-              <button id="copyEnvBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 text-xs font-bold border border-slate-700 cursor-pointer">
-                Copiar .env
-              </button>
-            </div>
-            <pre id="envTemplateBlock" class="rounded-2xl bg-slate-950 border border-slate-800 p-4 text-xs text-emerald-300 overflow-x-auto leading-relaxed"><code>MAIL_TO=fluxogo@netminas.com
-MAIL_FROM="Fluxo Go Site &lt;no-reply@fluxogoapp.com.br&gt;"
-SMTP_HOST=smtp.netminas.com
-SMTP_PORT=587
-SMTP_SECURE=false
-SMTP_USER=seu_usuario_smtp
-SMTP_PASS=sua_senha_smtp
-ALLOWED_ORIGIN=https://fluxogoapp.com.br</code></pre>
-            <p class="text-xs text-slate-400">
-              No Easypanel, cole essas chaves na aba <strong>Environment</strong> do seu serviço e ajuste <code class="text-cyan-300">SMTP_HOST</code>, <code class="text-cyan-300">SMTP_PORT</code>, <code class="text-cyan-300">SMTP_USER</code> e <code class="text-cyan-300">SMTP_PASS</code> conforme o provedor de e-mail da <code class="text-amber-300">netminas.com</code>.
-            </p>
-          </div>
-
-          <!-- Bloco 2: Modelo de Rota Node.js / Express + Nodemailer -->
-          <div class="neon-panel rounded-3xl p-6 space-y-4">
-            <div class="flex items-center justify-between gap-2">
-              <h3 class="text-base sm:text-lg font-extrabold text-white">2. Modelo de Endpoint (Node.js + Nodemailer)</h3>
-              <button id="copyServerBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 text-xs font-bold border border-slate-700 cursor-pointer">
-                Copiar código
-              </button>
-            </div>
-            <pre id="serverModelBlock" class="rounded-2xl bg-slate-950 border border-slate-800 p-4 text-xs text-cyan-200 overflow-x-auto leading-relaxed"><code>// server.js (exemplo para rodar atrás do mesmo domínio no Easypanel)
-const express = require('express');
-const nodemailer = require('nodemailer');
-const app = express();
-app.use(express.json());
-app.use(express.static('.')); // serve index.html e ./assets
-
-const transporter = nodemailer.createTransport({
-  host: process.env.SMTP_HOST,
-  port: Number(process.env.SMTP_PORT || 587),
-  secure: process.env.SMTP_SECURE === 'true',
-  auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
-});
-
-app.post('/api/contato', async (req, res) =&gt; {
-  try {
-    const { name, phone, city, topic, message } = req.body || {};
-    if (!name || !phone || !city || !message) {
-      return res.status(400).json({ ok: false, error: 'Campos obrigatórios ausentes.' });
-    }
-    await transporter.sendMail({
-      from: process.env.MAIL_FROM,
-      to: process.env.MAIL_TO || 'fluxogo@netminas.com',
-      subject: `[Fluxo Go] ${topic || 'Contato'} - ${city}`,
-      text: `Nome: ${name}\nTelefone/WhatsApp: ${phone}\nCidade/UF: ${city}\nAssunto: ${topic}\n\nMensagem:\n${message}`
-    });
-    return res.json({ ok: true });
-  } catch (err) {
-    return res.status(500).json({ ok: false, error: 'Falha ao enviar e-mail.' });
-  }
-});
-
-app.listen(process.env.PORT || 3000);</code></pre>
-          </div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <!-- =========================================================================
-       9. RODAPÉ COMPLETO
-       ========================================================================= -->
-  <footer class="border-t border-slate-800/90 bg-slate-950 pt-12 pb-10">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-        <div class="space-y-2.5">
-          <p class="text-xl font-black brand-gradient-text">Fluxo Go</p>
-          <p class="text-xs sm:text-sm text-amber-300 font-bold">Seu compromisso é nossa missão!</p>
-          <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
-            O app de mobilidade que cabe no seu bolso! Operando em Coromandel/MG e focado em cidades de até 25.000 habitantes.
-          </p>
-          <p class="text-xs font-semibold text-cyan-300">fluxogoapp.com.br</p>
-        </div>
-
-        <div class="space-y-2 text-xs sm:text-sm text-slate-300">
-          <p class="font-bold text-white uppercase tracking-wider text-xs">Canais Oficiais</p>
-          <p>WhatsApp / 0800: <strong class="text-emerald-300">0800 000 4185</strong></p>
-          <p>Dúvidas: <strong class="text-cyan-300">(34) 92002-1971</strong></p>
-          <p>E-mail: <strong class="text-amber-300">fluxogo@netminas.com</strong></p>
-          <p>Instagram: <a href="https://www.instagram.com/fluxogooficial?dmpr=MXN1M2phc2dvcDE5MQ==" target="_blank" rel="noopener noreferrer" class="text-fuchsia-300 underline">@fluxogooficial</a></p>
-        </div>
-
-        <div class="space-y-2 text-xs text-slate-400">
-          <p class="font-bold text-white uppercase tracking-wider text-xs">Apps & Campanhas</p>
-          <p>Android: <a href="https://play.google.com/store/apps/details?id=pss.fluxogo" target="_blank" rel="noopener noreferrer" class="text-cyan-300 underline">Google Play (pss.fluxogo)</a></p>
-          <p>iOS: <strong class="text-slate-300">Em breve</strong></p>
-          <p>Promoções: 5% acumulativo (Indique e Ganhe) e Sorteio de R$ 500 no Pix em 31 de dezembro (conforme regulamento).</p>
-        </div>
-      </div>
-
-      <div class="pt-6 border-t border-slate-900 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
-        <p>© <span id="currentYear">2026</span> Fluxo Go (fluxogoapp.com.br). Seu compromisso é nossa missão!</p>
-        <p>Coromandel/MG • Cidades até 25 mil habitantes</p>
       </div>
     </div>
-  </footer>
-
-  <!-- =========================================================================
-       MODAL DE AMPLIAÇÃO DE ARTE / CAMPANHA
-       ========================================================================= -->
-  <div id="artModal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-sm items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="artModalTitle">
-    <div class="neon-panel rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-neon">
-      <div class="flex items-center justify-between gap-3">
-        <h3 id="artModalTitle" class="text-lg font-black text-white">Visualização da Arte</h3>
-        <button id="closeArtModalBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold cursor-pointer">
-          Fechar ✕
-        </button>
-      </div>
-      <div class="rounded-2xl overflow-hidden bg-slate-950 border border-slate-800 flex items-center justify-center min-h-[240px]">
-        <img id="artModalImg" src="" alt="" class="max-h-[60vh] w-auto object-contain" onerror="this.classList.add('hidden'); document.getElementById('artModalFallback').classList.remove('hidden');" />
-        <div id="artModalFallback" class="hidden p-6 text-center space-y-2">
-          <p class="text-sm font-bold text-amber-300">Imagem ainda não enviada em ./assets/</p>
-          <p id="artModalFallbackPath" class="text-xs text-slate-400"></p>
-        </div>
-      </div>
-      <p id="artModalDesc" class="text-xs sm:text-sm text-slate-300 leading-relaxed"></p>
-    </div>
-  </div>
-
-  <!-- =========================================================================
-       JAVASCRIPT EMBUTIDO
-       ========================================================================= -->
-  <script>
-    (function () {
-      'use strict';
-
-      // Ano no rodapé
-      const yearEl = document.getElementById('currentYear');
-      if (yearEl) {
-        const y = new Date().getFullYear();
-        yearEl.textContent = String(Math.max(2026, y));
-      }
-
-      // Menu Mobile
-      const mobileMenuBtn = document.getElementById('mobileMenuBtn');
-      const mobileMenu = document.getElementById('mobileMenu');
-      const menuIconOpen = document.getElementById('menuIconOpen');
-      const menuIconClose = document.getElementById('menuIconClose');
-
-      if (mobileMenuBtn && mobileMenu) {
-        mobileMenuBtn.addEventListener('click', function () {
-          const expanded = mobileMenuBtn.getAttribute('aria-expanded') === 'true';
-          mobileMenuBtn.setAttribute('aria-expanded', String(!expanded));
-          mobileMenu.classList.toggle('hidden');
-          if (menuIconOpen) menuIconOpen.classList.toggle('hidden');
-          if (menuIconClose) menuIconClose.classList.toggle('hidden');
-        });
-
-        document.querySelectorAll('.mobile-link').forEach(function (el) {
-          el.addEventListener('click', function () {
-            mobileMenu.classList.add('hidden');
-            mobileMenuBtn.setAttribute('aria-expanded', 'false');
-            if (menuIconOpen) menuIconOpen.classList.remove('hidden');
-            if (menuIconClose) menuIconClose.classList.add('hidden');
-          });
-        });
-      }
-
-      // Utilitário de moeda BRL
-      function formatBRL(val) {
-        return Number(val || 0).toLocaleString('pt-BR', {
-          style: 'currency',
-          currency: 'BRL',
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2,
-        });
-      }
-
-      // Simulador de Corrida (a partir de R$ 8,99)
-      const rideDistance = document.getElementById('rideDistance');
-      const rideDistanceValue = document.getElementById('rideDistanceValue');
-      const rideType = document.getElementById('rideType');
-      const rideEstimateOutput = document.getElementById('rideEstimateOutput');
-
-      function updateRideEstimate() {
-        if (!rideDistance || !rideType || !rideEstimateOutput) return;
-        const km = parseFloat(rideDistance.value) || 1;
-        if (rideDistanceValue) {
-          rideDistanceValue.textContent = km.toFixed(1).replace('.', ',') + ' km';
-        }
-        const baseFare = 8.99;
-        let perKm = 1.35;
-        if (rideType.value === 'rotina_diaria') perKm = 1.45;
-        if (rideType.value === 'transversal') perKm = 1.65;
-
-        const extraKm = Math.max(0, km - 2);
-        const minFare = Math.max(baseFare, baseFare + extraKm * perKm * 0.9);
-        const maxFare = Math.max(minFare + 1.5, minFare * 1.16);
-        rideEstimateOutput.textContent = formatBRL(minFare) + ' – ' + formatBRL(maxFare);
-      }
-
-      if (rideDistance && rideType) {
-        rideDistance.addEventListener('input', updateRideEstimate);
-        rideType.addEventListener('change', updateRideEstimate);
-        updateRideEstimate();
-      }
-
-      // Calculadora 5% Acumulativo (Indique e Ganhe)
-      const refCount = document.getElementById('refCount');
-      const refRidesPerMonth = document.getElementById('refRidesPerMonth');
-      const refAvgTicket = document.getElementById('refAvgTicket');
-
-      const refCountValue = document.getElementById('refCountValue');
-      const refRidesPerMonthValue = document.getElementById('refRidesPerMonthValue');
-      const refAvgTicketValue = document.getElementById('refAvgTicketValue');
-      const refTotalVolume = document.getElementById('refTotalVolume');
-      const refEstimatedBonus = document.getElementById('refEstimatedBonus');
-
-      function updateReferralBonus() {
-        if (!refCount || !refRidesPerMonth || !refAvgTicket) return;
-        const friends = parseInt(refCount.value, 10) || 1;
-        const rides = parseInt(refRidesPerMonth.value, 10) || 1;
-        const ticket = parseFloat(refAvgTicket.value) || 8.99;
-
-        const volume = friends * rides * ticket;
-        const bonus = volume * 0.05;
-
-        if (refCountValue) refCountValue.textContent = friends + (friends === 1 ? ' amigo' : ' amigos');
-        if (refRidesPerMonthValue) refRidesPerMonthValue.textContent = rides + (rides === 1 ? ' corrida' : ' corridas');
-        if (refAvgTicketValue) refAvgTicketValue.textContent = formatBRL(ticket);
-        if (refTotalVolume) refTotalVolume.textContent = formatBRL(volume);
-        if (refEstimatedBonus) refEstimatedBonus.textContent = formatBRL(bonus) + ' / mês';
-      }
-
-      [refCount, refRidesPerMonth, refAvgTicket].forEach(function (inp) {
-        if (inp) inp.addEventListener('input', updateReferralBonus);
-      });
-      updateReferralBonus();
-
-      // Modal de Ampliação de Artes
-      const artModal = document.getElementById('artModal');
-      const artModalTitle = document.getElementById('artModalTitle');
-      const artModalImg = document.getElementById('artModalImg');
-      const artModalFallback = document.getElementById('artModalFallback');
-      const artModalFallbackPath = document.getElementById('artModalFallbackPath');
-      const artModalDesc = document.getElementById('artModalDesc');
-      const closeArtModalBtn = document.getElementById('closeArtModalBtn');
-
-      document.querySelectorAll('.preview-art-btn').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          if (!artModal) return;
-          const title = btn.getAttribute('data-preview-title') || 'Arte Fluxo Go';
-          const src = btn.getAttribute('data-preview-src') || '';
-          const desc = btn.getAttribute('data-preview-desc') || '';
-
-          if (artModalTitle) artModalTitle.textContent = title;
-          if (artModalDesc) artModalDesc.textContent = desc;
-          if (artModalFallbackPath) artModalFallbackPath.textContent = 'Caminho esperado: ' + src;
-
-          if (artModalFallback) artModalFallback.classList.add('hidden');
-          if (artModalImg) {
-            artModalImg.classList.remove('hidden');
-            artModalImg.src = src;
-            artModalImg.alt = title;
-          }
-
-          artModal.classList.remove('hidden');
-          artModal.classList.add('flex');
-        });
-      });
-
-      function closeArtModal() {
-        if (!artModal) return;
-        artModal.classList.add('hidden');
-        artModal.classList.remove('flex');
-      }
-
-      if (closeArtModalBtn) closeArtModalBtn.addEventListener('click', closeArtModal);
-      if (artModal) {
-        artModal.addEventListener('click', function (e) {
-          if (e.target === artModal) closeArtModal();
-        });
-      }
-
-      // Copiar blocos de referência (.env e server.js)
-      function bindCopy(btnId, blockId) {
-        const btn = document.getElementById(btnId);
-        const block = document.getElementById(blockId);
-        if (!btn || !block) return;
-        btn.addEventListener('click', function () {
-          const text = block.innerText || '';
-          const temp = document.createElement('textarea');
-          temp.value = text;
-          document.body.appendChild(temp);
-          temp.select();
-          try {
-            document.execCommand('copy');
-            const original = btn.textContent;
-            btn.textContent = 'Copiado!';
-            setTimeout(function () { btn.textContent = original; }, 1600);
-          } catch (err) {
-            // Falha silenciosa caso o navegador bloqueie
-          }
-          document.body.removeChild(temp);
-        });
-      }
-
-      bindCopy('copyEnvBtn', 'envTemplateBlock');
-      bindCopy('copyServerBtn', 'serverModelBlock');
-
-      // Formulário de Contato / Expansão (tenta endpoint configurável ou monta mailto:fluxogo@netminas.com)
-      const expansionForm = document.getElementById('expansionForm');
-      const formFeedback = document.getElementById('formFeedback');
-      const submitFormBtn = document.getElementById('submitFormBtn');
-
-      if (expansionForm && formFeedback) {
-        expansionForm.addEventListener('submit', async function (event) {
-          event.preventDefault();
-
-          const name = (document.getElementById('leadName')?.value || '').trim();
-          const phone = (document.getElementById('leadPhone')?.value || '').trim();
-          const city = (document.getElementById('leadCity')?.value || '').trim();
-          const topic = (document.getElementById('leadTopic')?.value || '').trim();
-          const message = (document.getElementById('leadMessage')?.value || '').trim();
-
-          formFeedback.classList.remove('hidden', 'bg-rose-500/15', 'border-rose-400/40', 'text-rose-200', 'bg-emerald-500/15', 'border-emerald-400/40', 'text-emerald-200');
-          formFeedback.innerHTML = '';
-
-          if (!name || !phone || !city || !message) {
-            formFeedback.classList.add('bg-rose-500/15', 'border-rose-400/40', 'text-rose-200');
-            formFeedback.textContent = 'Preencha nome, WhatsApp/telefone, cidade/UF e mensagem para enviar.';
-            return;
-          }
-
-          const payload = { name: name, phone: phone, city: city, topic: topic, message: message, to: 'fluxogo@netminas.com' };
-          const endpoint = window.FLUXO_FORM_ENDPOINT || '/api/contato';
-
-          if (submitFormBtn) {
-            submitFormBtn.disabled = true;
-            submitFormBtn.textContent = 'Enviando...';
-          }
-
-          let sentViaApi = false;
-          try {
-            const resp = await fetch(endpoint, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(payload),
-            });
-            if (resp.ok) {
-              sentViaApi = true;
-            }
-          } catch (err) {
-            sentViaApi = false;
-          }
-
-          if (submitFormBtn) {
-            submitFormBtn.disabled = false;
-            submitFormBtn.textContent = 'Enviar mensagem para fluxogo@netminas.com';
-          }
-
-          const subject = encodeURIComponent('[Fluxo Go] ' + topic + ' — ' + city);
-          const body = encodeURIComponent(
-            'Nome: ' + name + '\n' +
-            'WhatsApp/Telefone: ' + phone + '\n' +
-            'Cidade/UF: ' + city + '\n' +
-            'Assunto: ' + topic + '\n\n' +
-            'Mensagem:\n' + message
-          );
-          const mailtoUrl = 'mailto:fluxogo@netminas.com?subject=' + subject + '&body=' + body;
-
-          formFeedback.classList.add('bg-emerald-500/15', 'border-emerald-400/40', 'text-emerald-200');
-
-          if (sentViaApi) {
-            formFeedback.innerHTML =
-              '<p class="font-bold">Mensagem enviada com sucesso para fluxogo@netminas.com!</p>' +
-              '<p class="text-xs text-emerald-100/90">Recebemos o contato de ' + name + ' (' + city + ').</p>';
-            expansionForm.reset();
-          } else {
-            formFeedback.innerHTML =
-              '<p class="font-bold">Endpoint de backend ainda não ativo neste ambiente — use o envio direto por e-mail:</p>' +
-              '<p class="text-xs text-emerald-100/90">Clique no link abaixo para abrir seu cliente de e-mail pré-preenchido para <strong>fluxogo@netminas.com</strong> ou configure o endpoint/SMTP no Easypanel.</p>' +
-              '<p class="pt-1"><a href="' + mailtoUrl + '" class="inline-block px-4 py-2 rounded-lg bg-emerald-400 text-slate-950 font-extrabold text-xs">Abrir e-mail para fluxogo@netminas.com ↗</a></p>';
-          }
-        });
-      }
-    })();
-  </script>
-</body>
-</html>
+  </section>
