@@ -219,3 +219,588 @@
       </div>
     </div>
   </section>
+
+  <!-- Por que cidades até 25 mil habitantes -->
+  <section id="vantagens" class="py-16 border-t border-white/10 bg-bgCard/40">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      <div class="max-w-2xl mb-10">
+        <span class="text-xs font-bold uppercase tracking-wider text-neonOrange">Foco regional</span>
+        <h2 class="text-2xl sm:text-4xl font-extrabold mt-2">
+          Feito para cidades de até 25 mil habitantes
+        </h2>
+        <p class="text-slate-300 mt-3">
+          Grandes aplicativos priorizam capitais e metrópoles. O Fluxo Go nasce com foco no interior — começando por <strong class="text-white">Coromandel/MG</strong> — para atender quem mora, trabalha e empreende na cidade.
+        </p>
+      </div>
+
+      <div class="grid md:grid-cols-3 gap-6">
+        <div class="rounded-2xl bg-bgCard neon-border p-6 space-y-3">
+          <div class="w-10 h-10 rounded-xl bg-neonOrange/15 text-neonOrange flex items-center justify-center font-extrabold">01</div>
+          <h3 class="text-lg font-bold">Mais corridas e tarifa justa</h3>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            Corridas urbanas a partir de <strong class="text-white">R$ 8,99</strong>, com clareza no valor e foco em deslocamentos rápidos pelo bairro, centro, comércio e serviços locais.
+          </p>
+        </div>
+
+        <div class="rounded-2xl bg-bgCard neon-border p-6 space-y-3">
+          <div class="w-10 h-10 rounded-xl bg-neonPink/15 text-neonPink flex items-center justify-center font-extrabold">02</div>
+          <h3 class="text-lg font-bold">Motoristas da própria cidade</h3>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            Fortalece a renda de motoristas locais que conhecem as ruas, os horários e a rotina da comunidade, com suporte próximo e humano.
+          </p>
+        </div>
+
+        <div class="rounded-2xl bg-bgCard neon-border p-6 space-y-3">
+          <div class="w-10 h-10 rounded-xl bg-neonCyan/15 text-neonCyan flex items-center justify-center font-extrabold">03</div>
+          <h3 class="text-lg font-bold">Dinheiro girando no município</h3>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            Com programa de indicação e operação local, o app incentiva o uso diário e mantém valor circulando entre moradores e parceiros da região.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Simuladores Interativos -->
+  <section id="simuladores" class="py-16 border-t border-white/10">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      <div class="max-w-2xl mb-10">
+        <span class="text-xs font-bold uppercase tracking-wider text-neonCyan">Ferramentas interativas</span>
+        <h2 class="text-2xl sm:text-4xl font-extrabold mt-2">Simule corridas e ganhos por indicação</h2>
+        <p class="text-slate-300 mt-2">
+          Estimativas ilustrativas para você testar cenários de deslocamento a partir de R$ 8,99 e bônus de 5% acumulativo.
+        </p>
+      </div>
+
+      <div class="grid lg:grid-cols-2 gap-8">
+        <!-- Simulador de Corrida -->
+        <div class="rounded-2xl bg-bgCard neon-border p-6 space-y-5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xl font-bold">Simulador de corrida urbana</h3>
+            <span class="text-xs px-2.5 py-1 rounded-full bg-neonOrange/15 text-neonOrange font-semibold">A partir de R$ 8,99</span>
+          </div>
+
+          <div class="space-y-4">
+            <div>
+              <div class="flex justify-between text-sm mb-1.5">
+                <label for="distRange" class="text-slate-300">Distância aproximada (km)</label>
+                <span id="distLabel" class="font-bold text-white">2,5 km</span>
+              </div>
+              <input id="distRange" type="range" min="1" max="15" step="0.5" value="2.5" class="w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-sm mb-1.5">
+                <label for="ridesMonthRange" class="text-slate-300">Corridas no mês</label>
+                <span id="ridesMonthLabel" class="font-bold text-white">20 corridas</span>
+              </div>
+              <input id="ridesMonthRange" type="range" min="4" max="80" step="2" value="20" class="w-full" />
+            </div>
+          </div>
+
+          <div class="grid sm:grid-cols-2 gap-4 pt-2">
+            <div class="rounded-xl bg-bgBase/80 border border-white/10 p-4">
+              <div class="text-xs text-slate-400">Estimativa por corrida</div>
+              <div id="rideEstimate" class="text-2xl font-extrabold text-neonGold mt-1">R$ 8,99</div>
+            </div>
+            <div class="rounded-xl bg-bgBase/80 border border-white/10 p-4">
+              <div class="text-xs text-slate-400">Estimativa mensal</div>
+              <div id="monthEstimate" class="text-2xl font-extrabold text-neonCyan mt-1">R$ 179,80</div>
+            </div>
+          </div>
+
+          <p class="text-xs text-slate-400">
+            *Valores meramente ilustrativos para simulação. Tarifas finais podem variar conforme rota, distância, demanda e regras vigentes no app.
+          </p>
+        </div>
+
+        <!-- Simulador Indique e Ganhe 5% -->
+        <div class="rounded-2xl bg-bgCard neon-border p-6 space-y-5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xl font-bold">Indique e Ganhe — 5% acumulativo</h3>
+            <span class="text-xs px-2.5 py-1 rounded-full bg-neonGold/15 text-neonGold font-semibold">Até 31/12</span>
+          </div>
+
+          <div class="space-y-4">
+            <div>
+              <div class="flex justify-between text-sm mb-1.5">
+                <label for="friendsRange" class="text-slate-300">Amigos indicados ativos</label>
+                <span id="friendsLabel" class="font-bold text-white">10 amigos</span>
+              </div>
+              <input id="friendsRange" type="range" min="1" max="100" step="1" value="10" class="w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-sm mb-1.5">
+                <label for="friendSpendRange" class="text-slate-300">Gasto médio mensal por indicado (R$)</label>
+                <span id="friendSpendLabel" class="font-bold text-white">R$ 120,00</span>
+              </div>
+              <input id="friendSpendRange" type="range" min="30" max="500" step="10" value="120" class="w-full" />
+            </div>
+          </div>
+
+          <div class="grid sm:grid-cols-2 gap-4 pt-2">
+            <div class="rounded-xl bg-bgBase/80 border border-white/10 p-4">
+              <div class="text-xs text-slate-400">Bônus estimado (5% / mês)</div>
+              <div id="bonusMonthEstimate" class="text-2xl font-extrabold text-neonPink mt-1">R$ 60,00</div>
+            </div>
+            <div class="rounded-xl bg-bgBase/80 border border-white/10 p-4">
+              <div class="text-xs text-slate-400">Volume movimentado pelos indicados</div>
+              <div id="totalIndicadosVolume" class="text-2xl font-extrabold text-white mt-1">R$ 1.200,00</div>
+            </div>
+          </div>
+
+          <p class="text-xs text-slate-400">
+            *Simulação ilustrativa baseada em 5% sobre o valor das corridas dos indicados, conforme regulamento e prazo promocional divulgados no app.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Campanhas em Destaque -->
+  <section id="campanhas" class="py-16 border-t border-white/10 bg-bgCard/40">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      <div class="max-w-2xl mb-10">
+        <span class="text-xs font-bold uppercase tracking-wider text-neonGold">Promoções &amp; vantagens</span>
+        <h2 class="text-2xl sm:text-4xl font-extrabold mt-2">Indique, use o app e concorra</h2>
+        <p class="text-slate-300 mt-2">
+          Acompanhe as campanhas ativas do Fluxo Go e clique nas artes para ampliar.
+        </p>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-8">
+        <!-- Campanha 1: Indique e Ganhe 5% -->
+        <div class="rounded-2xl bg-bgCard neon-border overflow-hidden flex flex-col">
+          <div class="aspect-[4/5] bg-bgBase/80 relative overflow-hidden">
+            <img
+              src="./assets/banner-indicacao.jpg"
+              alt="Indique e ganhe 5% acumulativo com o Fluxo Go"
+              class="w-full h-full object-cover cursor-pointer"
+              onclick="openImageModal('./assets/banner-indicacao.jpg', 'Indique e Ganhe — 5% acumulativo nas corridas dos indicados')"
+              onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+            />
+            <div class="hidden w-full h-full flex-col items-center justify-center p-8 text-center space-y-3">
+              <span class="text-4xl font-extrabold text-neonGold">5% ACUMULATIVO</span>
+              <p class="text-lg font-bold text-white">Indique e Ganhe com o Fluxo Go</p>
+              <p class="text-sm text-slate-400">Adicione a arte em <code class="text-neonCyan">./assets/banner-indicacao.jpg</code></p>
+            </div>
+          </div>
+          <div class="p-6 space-y-3 flex-1 flex flex-col justify-between">
+            <div class="space-y-2">
+              <h3 class="text-xl font-bold">5% acumulativo sobre as corridas indicadas</h3>
+              <p class="text-sm text-slate-300 leading-relaxed">
+                Compartilhe seu código de indicação no app, seu amigo baixa e faz corridas e você acumula bônus conforme as regras da campanha (válido até 31 de dezembro).
+              </p>
+            </div>
+            <div class="pt-2">
+              <button
+                type="button"
+                onclick="openImageModal('./assets/banner-indicacao.jpg', 'Indique e Ganhe — 5% acumulativo nas corridas dos indicados')"
+                class="text-xs font-semibold text-neonCyan hover:underline"
+              >
+                Ver arte em tamanho ampliado →
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Campanha 2: Sorteio R$ 500 no Pix -->
+        <div class="rounded-2xl bg-bgCard neon-border overflow-hidden flex flex-col">
+          <div class="aspect-[4/5] bg-bgBase/80 relative overflow-hidden">
+            <img
+              src="./assets/banner-sorteio-500.jpg"
+              alt="Concorra a R$ 500 no Pix no sorteio do dia 31 de dezembro"
+              class="w-full h-full object-cover cursor-pointer"
+              onclick="openImageModal('./assets/banner-sorteio-500.jpg', 'Sorteio de R$ 500 no Pix — Resultado dia 31 de dezembro')"
+              onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+            />
+            <div class="hidden w-full h-full flex-col items-center justify-center p-8 text-center space-y-3">
+              <span class="text-4xl font-extrabold text-neonPink">R$ 500 NO PIX</span>
+              <p class="text-lg font-bold text-white">Sorteio dia 31 de dezembro</p>
+              <p class="text-sm text-slate-400">Adicione a arte em <code class="text-neonCyan">./assets/banner-sorteio-500.jpg</code></p>
+            </div>
+          </div>
+          <div class="p-6 space-y-3 flex-1 flex flex-col justify-between">
+            <div class="space-y-2">
+              <h3 class="text-xl font-bold">Sorteio de R$ 500 no Pix (31 de dezembro)</h3>
+              <p class="text-sm text-slate-300 leading-relaxed">
+                Baixe o aplicativo Fluxo Go, crie sua conta e use o app para participar conforme as condições vigentes. Quanto mais você usa, mais chances acumula até o resultado em 31 de dezembro.
+              </p>
+            </div>
+            <div class="pt-2">
+              <button
+                type="button"
+                onclick="openImageModal('./assets/banner-sorteio-500.jpg', 'Sorteio de R$ 500 no Pix — Resultado dia 31 de dezembro')"
+                class="text-xs font-semibold text-neonCyan hover:underline"
+              >
+                Ver arte em tamanho ampliado →
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Baixar App -->
+  <section id="baixar" class="py-16 border-t border-white/10">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      <div class="rounded-3xl bg-gradient-to-br from-bgCard via-bgCardAlt to-bgBase neon-border p-7 sm:p-10 grid lg:grid-cols-12 gap-8 items-center">
+        <div class="lg:col-span-7 space-y-4">
+          <span class="text-xs font-bold uppercase tracking-wider text-neonCyan">Seu compromisso é nossa missão!</span>
+          <h2 class="text-2xl sm:text-4xl font-extrabold">Baixe o Fluxo Go e vá de preço justo</h2>
+          <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+            O aplicativo já está disponível no <strong class="text-white">Google Play</strong> para Android. A versão para <strong class="text-white">iOS (App Store)</strong> está chegando <strong class="text-neonCyan">em breve</strong>.
+          </p>
+
+          <div class="flex flex-wrap gap-3.5 pt-2">
+            <a
+              href="https://play.google.com/store/apps/details?id=pss.fluxogo"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-2.5 px-5 py-3.5 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-neonOrange via-neonPink to-neonPurple hover:opacity-95 transition"
+            >
+              <span>Google Play (Android)</span>
+              <span>→</span>
+            </a>
+
+            <div class="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl font-semibold text-sm text-slate-300 bg-white/5 border border-white/10 cursor-default">
+              <span>App Store (iOS)</span>
+              <span class="px-2 py-0.5 text-xs rounded-md bg-neonCyan/15 text-neonCyan font-bold">Em breve</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 bg-bgBase/80 rounded-2xl border border-white/10 p-6 space-y-4">
+          <div class="text-sm font-bold text-white">Canais oficiais de atendimento</div>
+          <div class="space-y-2.5 text-sm text-slate-300">
+            <p><strong class="text-white">0800:</strong> 0800 000 4185</p>
+            <p><strong class="text-white">WhatsApp / Dúvidas:</strong> (34) 92002-1971</p>
+            <p>
+              <strong class="text-white">Instagram:</strong>
+              <a
+                href="https://www.instagram.com/fluxogooficial?dmpr=MXN1M2phc2dvcDE5MQ=="
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-neonCyan hover:underline"
+              >
+                @fluxogooficial
+              </a>
+            </p>
+            <p><strong class="text-white">E-mail:</strong> fluxogo@netminas.com</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Formulário de Contato / Expansão -->
+  <section id="contato" class="py-16 border-t border-white/10 bg-bgCard/40">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6">
+      <div class="rounded-3xl bg-bgCard neon-border p-6 sm:p-10">
+        <div class="mb-8">
+          <span class="text-xs font-bold uppercase tracking-wider text-neonPink">Fale com a equipe</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold mt-2">
+            Quero levar o Fluxo Go para minha cidade ou tirar dúvidas
+          </h2>
+          <p class="text-slate-300 text-sm sm:text-base mt-2">
+            Atendemos prioritariamente cidades de até 25 mil habitantes. Envie sua mensagem para <strong class="text-white">fluxogo@netminas.com</strong> ou fale pelo WhatsApp.
+          </p>
+        </div>
+
+        <form id="contactForm" class="space-y-4">
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label for="name" class="block text-xs font-semibold text-slate-300 mb-1.5">Seu nome *</label>
+              <input
+                id="name"
+                name="name"
+                type="text"
+                required
+                placeholder="Ex.: João Silva"
+                class="w-full rounded-xl bg-bgBase border border-white/15 px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-neonCyan"
+              />
+            </div>
+
+            <div>
+              <label for="phone" class="block text-xs font-semibold text-slate-300 mb-1.5">Telefone / WhatsApp *</label>
+              <input
+                id="phone"
+                name="phone"
+                type="tel"
+                required
+                placeholder="(34) 99999-9999"
+                class="w-full rounded-xl bg-bgBase border border-white/15 px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-neonCyan"
+              />
+            </div>
+          </div>
+
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label for="city" class="block text-xs font-semibold text-slate-300 mb-1.5">Cidade / UF *</label>
+              <input
+                id="city"
+                name="city"
+                type="text"
+                required
+                placeholder="Ex.: Coromandel/MG"
+                class="w-full rounded-xl bg-bgBase border border-white/15 px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-neonCyan"
+              />
+            </div>
+
+            <div>
+              <label for="topic" class="block text-xs font-semibold text-slate-300 mb-1.5">Assunto</label>
+              <select
+                id="topic"
+                name="topic"
+                class="w-full rounded-xl bg-bgBase border border-white/15 px-4 py-3 text-sm text-white focus:outline-none focus:border-neonCyan"
+              >
+                <option value="Quero levar o Fluxo Go para minha cidade">Quero levar o Fluxo Go para minha cidade</option>
+                <option value="Quero ser motorista parceiro">Quero ser motorista parceiro</option>
+                <option value="Dúvidas sobre corridas ou promoções">Dúvidas sobre corridas ou promoções</option>
+                <option value="Parceria comercial / suporte">Parceria comercial / suporte</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label for="message" class="block text-xs font-semibold text-slate-300 mb-1.5">Mensagem *</label>
+            <textarea
+              id="message"
+              name="message"
+              rows="4"
+              required
+              placeholder="Conte como podemos ajudar ou informe os detalhes da sua cidade..."
+              class="w-full rounded-xl bg-bgBase border border-white/15 px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-neonCyan"
+            ></textarea>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-4 pt-2">
+            <button
+              id="submitBtn"
+              type="submit"
+              class="inline-flex items-center justify-center px-6 py-3.5 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-neonOrange via-neonPink to-neonPurple hover:opacity-95 transition"
+            >
+              Enviar mensagem
+            </button>
+
+            <a
+              href="https://wa.me/5534920021971?text=Ol%C3%A1%2C%20gostaria%20de%20falar%20com%20a%20equipe%20do%20Fluxo%20Go!"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-sm font-semibold text-emerald-400 hover:underline"
+            >
+              Chamar direto no WhatsApp (34) 92002-1971 →
+            </a>
+          </div>
+
+          <div id="formFeedback" class="hidden rounded-xl p-4 text-sm border"></div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- Rodapé -->
+  <footer class="border-t border-white/10 py-10 bg-bgBase">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+      <div class="space-y-1">
+        <div class="font-extrabold text-lg">Fluxo Go <span class="text-xs font-normal text-slate-400">fluxogoapp.com.br</span></div>
+        <p class="text-xs text-neonCyan font-semibold">Seu compromisso é nossa missão!</p>
+        <p class="text-xs text-slate-400">Coromandel/MG • Cidades até 25.000 habitantes • 0800 000 4185 • (34) 92002-1971</p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-4 text-xs text-slate-300">
+        <a
+          href="https://play.google.com/store/apps/details?id=pss.fluxogo"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="hover:text-white transition"
+        >
+          Google Play
+        </a>
+        <span class="text-slate-600">•</span>
+        <span class="text-slate-400">iOS (Em breve)</span>
+        <span class="text-slate-600">•</span>
+        <a
+          href="https://www.instagram.com/fluxogooficial?dmpr=MXN1M2phc2dvcDE5MQ=="
+          target="_blank"
+          rel="noopener noreferrer"
+          class="hover:text-white transition"
+        >
+          Instagram
+        </a>
+        <span class="text-slate-600">•</span>
+        <a href="mailto:fluxogo@netminas.com" class="hover:text-white transition">fluxogo@netminas.com</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Modal de Imagem -->
+  <div
+    id="imageModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+    onclick="if (event.target === this) closeImageModal();"
+  >
+    <div class="max-w-2xl w-full rounded-2xl bg-bgCard border border-white/15 overflow-hidden p-4 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between gap-4">
+        <p id="modalCaption" class="text-sm font-bold text-white"></p>
+        <button
+          type="button"
+          onclick="closeImageModal()"
+          class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/20 transition"
+        >
+          Fechar
+        </button>
+      </div>
+      <div class="rounded-xl overflow-hidden bg-bgBase flex items-center justify-center max-h-[75vh]">
+        <img id="modalImg" src="" alt="" class="max-h-[72vh] w-auto object-contain" />
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Simuladores
+    const distRange = document.getElementById('distRange');
+    const ridesMonthRange = document.getElementById('ridesMonthRange');
+    const distLabel = document.getElementById('distLabel');
+    const ridesMonthLabel = document.getElementById('ridesMonthLabel');
+    const rideEstimate = document.getElementById('rideEstimate');
+    const monthEstimate = document.getElementById('monthEstimate');
+
+    const friendsRange = document.getElementById('friendsRange');
+    const friendSpendRange = document.getElementById('friendSpendRange');
+    const friendsLabel = document.getElementById('friendsLabel');
+    const friendSpendLabel = document.getElementById('friendSpendLabel');
+    const bonusMonthEstimate = document.getElementById('bonusMonthEstimate');
+    const totalIndicadosVolume = document.getElementById('totalIndicadosVolume');
+
+    const formatBRL = (val) =>
+      val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+    function updateRideSim() {
+      const km = parseFloat(distRange.value);
+      const rides = parseInt(ridesMonthRange.value, 10);
+      distLabel.textContent = `${km.toFixed(1).replace('.', ',')} km`;
+      ridesMonthLabel.textContent = `${rides} corridas`;
+
+      // Base mínima ilustrativa a partir de R$ 8,99
+      const perRide = Math.max(8.99, 8.99 + Math.max(0, km - 2) * 1.45);
+      const perMonth = perRide * rides;
+
+      rideEstimate.textContent = formatBRL(perRide);
+      monthEstimate.textContent = formatBRL(perMonth);
+    }
+
+    function updateBonusSim() {
+      const friends = parseInt(friendsRange.value, 10);
+      const spend = parseFloat(friendSpendRange.value);
+      friendsLabel.textContent = `${friends} ${friends === 1 ? 'amigo' : 'amigos'}`;
+      friendSpendLabel.textContent = formatBRL(spend);
+
+      const totalVolume = friends * spend;
+      const bonus = totalVolume * 0.05;
+
+      totalIndicadosVolume.textContent = formatBRL(totalVolume);
+      bonusMonthEstimate.textContent = formatBRL(bonus);
+    }
+
+    distRange.addEventListener('input', updateRideSim);
+    ridesMonthRange.addEventListener('input', updateRideSim);
+    friendsRange.addEventListener('input', updateBonusSim);
+    friendSpendRange.addEventListener('input', updateBonusSim);
+    updateRideSim();
+    updateBonusSim();
+
+    // Modal de imagem
+    const imageModal = document.getElementById('imageModal');
+    const modalImg = document.getElementById('modalImg');
+    const modalCaption = document.getElementById('modalCaption');
+
+    function openImageModal(src, caption) {
+      modalImg.src = src;
+      modalImg.alt = caption;
+      modalCaption.textContent = caption;
+      imageModal.classList.remove('hidden');
+      imageModal.classList.add('flex');
+    }
+
+    function closeImageModal() {
+      imageModal.classList.add('hidden');
+      imageModal.classList.remove('flex');
+      modalImg.src = '';
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeImageModal();
+    });
+
+    // Envio do formulário (/api/contato com fallback para mailto:fluxogo@netminas.com)
+    const form = document.getElementById('contactForm');
+    const submitBtn = document.getElementById('submitBtn');
+    const feedback = document.getElementById('formFeedback');
+
+    function showFeedback(type, html) {
+      feedback.classList.remove('hidden', 'border-emerald-500/40', 'bg-emerald-500/10', 'text-emerald-200', 'border-amber-500/40', 'bg-amber-500/10', 'text-amber-200');
+      if (type === 'success') {
+        feedback.classList.add('border-emerald-500/40', 'bg-emerald-500/10', 'text-emerald-200');
+      } else {
+        feedback.classList.add('border-amber-500/40', 'bg-amber-500/10', 'text-amber-200');
+      }
+      feedback.innerHTML = html;
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        name: form.name.value.trim(),
+        phone: form.phone.value.trim(),
+        city: form.city.value.trim(),
+        topic: form.topic.value,
+        message: form.message.value.trim()
+      };
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Enviando...';
+
+      const mailtoSubject = encodeURIComponent(`[Fluxo Go] ${payload.topic} - ${payload.city}`);
+      const mailtoBody = encodeURIComponent(
+        `Nome: ${payload.name}
+Telefone/WhatsApp: ${payload.phone}
+Cidade/UF: ${payload.city}
+Assunto: ${payload.topic}
+
+Mensagem:
+${payload.message}`
+      );
+      const mailtoHref = `mailto:fluxogo@netminas.com?subject=${mailtoSubject}&body=${mailtoBody}`;
+
+      try {
+        const res = await fetch('/api/contato', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        if (res.ok) {
+          showFeedback('success', 'Mensagem enviada com sucesso para <strong>fluxogo@netminas.com</strong>! Em breve nossa equipe entra em contato.');
+          form.reset();
+        } else {
+          showFeedback(
+            'warn',
+            `Não foi possível concluir o envio automático agora. Você pode abrir seu e-mail direto para <a href="${mailtoHref}" class="underline font-semibold">fluxogo@netminas.com</a> ou falar pelo WhatsApp <a href="https://wa.me/5534920021971" target="_blank" rel="noopener noreferrer" class="underline font-semibold">(34) 92002-1971</a>.`
+          );
+        }
+      } catch (_) {
+        showFeedback(
+          'warn',
+          `Envio automático indisponível neste ambiente. Clique para enviar por e-mail para <a href="${mailtoHref}" class="underline font-semibold">fluxogo@netminas.com</a> ou fale no WhatsApp <a href="https://wa.me/5534920021971" target="_blank" rel="noopener noreferrer" class="underline font-semibold">(34) 92002-1971</a>.`
+        );
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Enviar mensagem';
+      }
+    });
+  </script>
+</body>
+</html>
