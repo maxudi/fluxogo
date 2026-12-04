@@ -26,12 +26,19 @@
         "@type": "LocalBusiness",
         "@id": "https://fluxogoapp.com.br/#empresa",
         "name": "Fluxo Go",
-        "alternateName": "Fluxo Go Mobilidade Urbana",
+        "legalName": "Fluxo Go Mobilidade Urbana",
+        "alternateName": "Fluxo Go",
         "slogan": "Seu compromisso é nossa missão!",
         "description": "Aplicativo de mobilidade urbana nascido em Coromandel/MG e feito para cidades de até 25 mil habitantes, com corridas a partir de R$ 8,99.",
         "url": "https://fluxogoapp.com.br/",
-        "logo": "https://fluxogoapp.com.br/assets/logo-fg-neon.jpeg",
-        "image": "https://fluxogoapp.com.br/assets/mascote-robo.jpeg",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://fluxogoapp.com.br/assets/logo-fg-neon.jpeg"
+        },
+        "image": [
+          "https://fluxogoapp.com.br/assets/mascote-robo.jpeg",
+          "https://fluxogoapp.com.br/assets/logo-fg-neon.jpeg"
+        ],
         "telephone": "+55-0800-000-4185",
         "email": "fluxogo@netminas.com",
         "priceRange": "R$",
@@ -39,7 +46,34 @@
           "@type": "PostalAddress",
           "addressLocality": "Coromandel",
           "addressRegion": "MG",
+          "postalCode": "38550-000",
           "addressCountry": "BR"
+        },
+        "geo": {
+          "@type": "GeoCoordinates",
+          "latitude": -18.4744,
+          "longitude": -47.1994
+        },
+        "openingHoursSpecification": {
+          "@type": "OpeningHoursSpecification",
+          "dayOfWeek": [
+            "Monday",
+            "Tuesday",
+            "Wednesday",
+            "Thursday",
+            "Friday",
+            "Saturday",
+            "Sunday"
+          ],
+          "opens": "00:00",
+          "closes": "23:59"
+        },
+        "contactPoint": {
+          "@type": "ContactPoint",
+          "telephone": "+55-34-92002-1971",
+          "contactType": "customer service",
+          "areaServed": "BR",
+          "availableLanguage": "Portuguese"
         },
         "areaServed": {
           "@type": "City",
@@ -56,6 +90,7 @@
         "operatingSystem": "ANDROID",
         "applicationCategory": "TravelApplication",
         "installUrl": "https://play.google.com/store/apps/details?id=pss.fluxogo",
+        "screenshot": "https://fluxogoapp.com.br/assets/mascote-robo.jpeg",
         "offers": {
           "@type": "Offer",
           "price": "0",
