@@ -108,6 +108,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -384,9 +386,9 @@
             <div>
               <div class="flex justify-between text-sm mb-1.5">
                 <label for="distRange" class="text-slate-300">Distância aproximada (km)</label>
-                <span id="distLabel" class="font-bold text-white">2,5 km</span>
+                <span id="distLabel" class="font-bold text-white"> até 1,0 km</span>
               </div>
-              <input id="distRange" type="range" min="1" max="15" step="0.5" value="2.5" class="w-full" />
+              <input id="distRange" type="range" min="1" max="15" step="0.5" value="1.0" class="w-full" />
             </div>
 
             <div>
@@ -407,6 +409,16 @@
               <div class="text-xs text-slate-400">Estimativa mensal</div>
               <div id="monthEstimate" class="text-2xl font-extrabold text-neonCyan mt-1">R$ 179,80</div>
             </div>
+          </div>
+
+         <div class="pt-1">
+            <button
+              type="button"
+              onclick="openMapSimulator()"
+              class="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-neonCyan/20 to-neonPurple/20 hover:from-neonCyan/30 hover:to-neonPurple/30 border border-neonCyan/40 transition"
+            >
+              <span>📍 Simular rota pelo mapa</span>
+            </button>
           </div>
 
           <p class="text-xs text-slate-400">
@@ -758,6 +770,86 @@
       </div>
     </div>
   </div>
+  <!-- Modal Simulador pelo Mapa -->
+  <div
+    id="mapModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-sm p-3 sm:p-5"
+    onclick="if (event.target === this) closeMapSimulator();"
+  >
+    <div class="max-w-3xl w-full rounded-2xl bg-bgCard border border-white/15 overflow-hidden p-4 sm:p-6 space-y-4">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-neonCyan">Simulação Interativa por Rota</span>
+          <h3 class="text-lg font-extrabold text-white">Selecione origem e destino no mapa</h3>
+          <p id="mapInstruction" class="text-xs text-slate-300 mt-0.5">
+            Localizando sua posição atual... Clique no mapa para marcar o destino.
+          </p>
+        </div>
+        <button
+          type="button"
+          onclick="closeMapSimulator()"
+          class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/20 transition shrink-0"
+        >
+          Fechar
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <button
+          type="button"
+          onclick="setSelectionMode('origin')"
+          id="btnModeOrigin"
+          class="px-3 py-1.5 rounded-lg font-semibold border border-white/15 bg-white/5 text-slate-200 transition"
+        >
+          1. Alterar Origem
+        </button>
+        <button
+          type="button"
+          onclick="setSelectionMode('dest')"
+          id="btnModeDest"
+          class="px-3 py-1.5 rounded-lg font-semibold border border-neonPink bg-neonPink/20 text-white transition"
+        >
+          2. Marcar Destino
+        </button>
+        <button
+          type="button"
+          onclick="useMyCurrentLocation()"
+          class="px-3 py-1.5 rounded-lg font-semibold border border-neonCyan/40 bg-neonCyan/10 text-neonCyan hover:bg-neonCyan/20 transition ml-auto"
+        >
+          Usar meu GPS atual
+        </button>
+      </div>
+
+      <div id="routeMap" class="w-full h-72 sm:h-96 rounded-xl overflow-hidden border border-white/15 bg-bgBase z-10"></div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        <div class="rounded-xl bg-bgBase/90 border border-white/10 p-3">
+          <div class="text-[11px] text-slate-400">Distância da rota</div>
+          <div id="mapDistDisplay" class="text-lg sm:text-xl font-extrabold text-white mt-0.5">-- km</div>
+        </div>
+        <div class="rounded-xl bg-bgBase/90 border border-white/10 p-3">
+          <div class="text-[11px] text-slate-400">Estimativa da corrida</div>
+          <div id="mapPriceDisplay" class="text-lg sm:text-xl font-extrabold text-neonGold mt-0.5">R$ 8,99</div>
+        </div>
+        <div class="col-span-2 sm:col-span-1 flex items-center">
+          <button
+            type="button"
+            onclick="applyMapToSimulator()"
+            class="w-full h-full py-2.5 px-3 rounded-xl font-bold text-xs text-white bg-gradient-to-r from-neonOrange via-neonPink to-neonPurple hover:opacity-95 transition"
+          >
+            Aplicar no simulador mensal
+          </button>
+        </div>
+      </div>
+
+      <p class="text-[11px] text-amber-300/90 bg-amber-500/10 border border-amber-500/25 rounded-lg px-3 py-2">
+        <strong>Aviso:</strong> Este cálculo é apenas uma <strong>estimativa ilustrativa</strong> (até 1 km por R$ 8,99 + R$ 0,50 por km adicional). O valor real da corrida é calculado e confirmado diretamente dentro do aplicativo Fluxo Go no momento da solicitação.
+      </p>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
 
   <script>
     // Simuladores
@@ -778,17 +870,179 @@
     const formatBRL = (val) =>
       val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
+    // Regra de preço: até 1 km = R$ 8,99 | acima de 1 km = + R$ 0,50 por km
+    function calculateRidePrice(km) {
+      if (km <= 1) return 8.99;
+      return 8.99 + (km - 1) * 0.50;
+    }
+
     function updateRideSim() {
       const km = parseFloat(distRange.value);
       const rides = parseInt(ridesMonthRange.value, 10);
       distLabel.textContent = `${km.toFixed(1).replace('.', ',')} km`;
       ridesMonthLabel.textContent = `${rides} corridas`;
 
-      const perRide = Math.max(8.99, 8.99 + Math.max(0, km - 2) * 1.45);
+      const perRide = calculateRidePrice(km);
       const perMonth = perRide * rides;
 
       rideEstimate.textContent = formatBRL(perRide);
       monthEstimate.textContent = formatBRL(perMonth);
+    }
+
+    // --- Simulador de Rota pelo Mapa (Leaflet + OSRM) ---
+    const COROMANDEL_CENTER = [-18.4744, -47.1994];
+    let mapInstance = null;
+    let originMarker = null;
+    let destMarker = null;
+    let routeLayer = null;
+    let selectionMode = 'dest';
+    let lastCalculatedKm = 1.0;
+
+    const mapModal = document.getElementById('mapModal');
+    const mapInstruction = document.getElementById('mapInstruction');
+    const mapDistDisplay = document.getElementById('mapDistDisplay');
+    const mapPriceDisplay = document.getElementById('mapPriceDisplay');
+
+    function setSelectionMode(mode) {
+      selectionMode = mode;
+      const btnOrig = document.getElementById('btnModeOrigin');
+      const btnDest = document.getElementById('btnModeDest');
+      if (mode === 'origin') {
+        btnOrig.className = 'px-3 py-1.5 rounded-lg font-semibold border border-neonCyan bg-neonCyan/20 text-white transition';
+        btnDest.className = 'px-3 py-1.5 rounded-lg font-semibold border border-white/15 bg-white/5 text-slate-200 transition';
+        mapInstruction.textContent = 'Clique no mapa para definir o ponto de PARTIDA (Origem).';
+      } else {
+        btnDest.className = 'px-3 py-1.5 rounded-lg font-semibold border border-neonPink bg-neonPink/20 text-white transition';
+        btnOrig.className = 'px-3 py-1.5 rounded-lg font-semibold border border-white/15 bg-white/5 text-slate-200 transition';
+        mapInstruction.textContent = 'Clique no mapa para marcar o ponto de CHEGADA (Destino) ou arraste os pinos.';
+      }
+    }
+
+    function setOriginPoint(lat, lng, labelText = 'Origem (Partida)') {
+      if (!originMarker) {
+        originMarker = L.marker([lat, lng], { draggable: true }).addTo(mapInstance);
+        originMarker.on('dragend', () => {
+          if (destMarker) calculateMapRoute();
+        });
+      } else {
+        originMarker.setLatLng([lat, lng]);
+      }
+      originMarker.bindPopup(labelText).openPopup();
+      if (destMarker) calculateMapRoute();
+    }
+
+    function setDestPoint(lat, lng) {
+      if (!destMarker) {
+        destMarker = L.marker([lat, lng], { draggable: true }).addTo(mapInstance);
+        destMarker.on('dragend', () => calculateMapRoute());
+      } else {
+        destMarker.setLatLng([lat, lng]);
+      }
+      destMarker.bindPopup('Destino (Chegada)').openPopup();
+      calculateMapRoute();
+    }
+
+    async function calculateMapRoute() {
+      if (!originMarker || !destMarker) return;
+      const orig = originMarker.getLatLng();
+      const dest = destMarker.getLatLng();
+
+      mapDistDisplay.textContent = 'Calculando...';
+
+      try {
+        const url = `https://router.project-osrm.org/route/v1/driving/${orig.lng},${orig.lat};${dest.lng},${dest.lat}?overview=full&geometries=geojson`;
+        const res = await fetch(url);
+        const data = await res.json();
+
+        if (data.routes && data.routes.length > 0) {
+          const route = data.routes[0];
+          const km = route.distance / 1000;
+          lastCalculatedKm = Math.max(0.1, km);
+
+          if (routeLayer) mapInstance.removeLayer(routeLayer);
+          routeLayer = L.geoJSON(route.geometry, {
+            style: { color: '#ff2e93', weight: 5, opacity: 0.9 }
+          }).addTo(mapInstance);
+
+          mapInstance.fitBounds(routeLayer.getBounds(), { padding: [35, 35] });
+
+          const price = calculateRidePrice(lastCalculatedKm);
+          mapDistDisplay.textContent = `${lastCalculatedKm.toFixed(2).replace('.', ',')} km`;
+          mapPriceDisplay.textContent = formatBRL(price);
+          mapInstruction.textContent = 'Rota calculada! Arraste os pinos ou clique no mapa para simular outro trajeto.';
+          return;
+        }
+      } catch (_) {
+        // Fallback em linha reta x 1.25 se o servidor de rotas oscilar
+      }
+
+      const straightMeters = orig.distanceTo(dest);
+      lastCalculatedKm = (straightMeters / 1000) * 1.25;
+      const price = calculateRidePrice(lastCalculatedKm);
+      mapDistDisplay.textContent = `~${lastCalculatedKm.toFixed(2).replace('.', ',')} km`;
+      mapPriceDisplay.textContent = formatBRL(price);
+    }
+
+    function useMyCurrentLocation() {
+      if (!navigator.geolocation) {
+        mapInstruction.textContent = 'GPS indisponível no navegador. Origem definida no centro de Coromandel/MG.';
+        setOriginPoint(COROMANDEL_CENTER[0], COROMANDEL_CENTER[1], 'Origem (Coromandel/MG)');
+        return;
+      }
+
+      mapInstruction.textContent = 'Obtendo sua localização atual pelo GPS...';
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const { latitude, longitude } = pos.coords;
+          mapInstance.setView([latitude, longitude], 15);
+          setOriginPoint(latitude, longitude, 'Sua localização atual');
+          setSelectionMode('dest');
+        },
+        () => {
+          mapInstance.setView(COROMANDEL_CENTER, 14);
+          setOriginPoint(COROMANDEL_CENTER[0], COROMANDEL_CENTER[1], 'Origem (Centro - Coromandel/MG)');
+          setSelectionMode('dest');
+          mapInstruction.textContent = 'Não foi possível acessar o GPS. Origem marcada em Coromandel/MG; clique no mapa para marcar o destino.';
+        },
+        { enableHighAccuracy: true, timeout: 7000 }
+      );
+    }
+
+    function openMapSimulator() {
+      mapModal.classList.remove('hidden');
+      mapModal.classList.add('flex');
+
+      if (!mapInstance) {
+        mapInstance = L.map('routeMap').setView(COROMANDEL_CENTER, 14);
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+          attribution: '&copy; OpenStreetMap'
+        }).addTo(mapInstance);
+
+        mapInstance.on('click', (e) => {
+          if (selectionMode === 'origin') {
+            setOriginPoint(e.latlng.lat, e.latlng.lng, 'Origem selecionada');
+            setSelectionMode('dest');
+          } else {
+            setDestPoint(e.latlng.lat, e.latlng.lng);
+          }
+        });
+
+        useMyCurrentLocation();
+      } else {
+        setTimeout(() => mapInstance.invalidateSize(), 150);
+      }
+    }
+
+    function closeMapSimulator() {
+      mapModal.classList.add('hidden');
+      mapModal.classList.remove('flex');
+    }
+
+    function applyMapToSimulator() {
+      const clampedKm = Math.min(15, Math.max(1, Math.round(lastCalculatedKm * 2) / 2));
+      distRange.value = clampedKm;
+      updateRideSim();
+      closeMapSimulator();
     }
 
     function updateBonusSim() {
