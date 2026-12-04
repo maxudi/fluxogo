@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://fluxogoapp.com.br/sitemap.xml
