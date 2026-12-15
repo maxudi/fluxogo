@@ -54,8 +54,20 @@ app.use(
   express.static(UPLOADS_DIR)
 );
 
-app.get('/', (req, res) => res.sendFile('index.html', { root: __dirname }));
-app.get('/admin', (req, res) => res.sendFile('admin.html', { root: __dirname }));
+function noCache(res) {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+}
+
+app.get('/', (req, res) => {
+  noCache(res);
+  res.sendFile('index.html', { root: __dirname });
+});
+app.get('/admin', (req, res) => {
+  noCache(res);
+  res.sendFile('admin.html', { root: __dirname });
+});
 app.get('/robots.txt', (req, res) => res.sendFile('robots.txt', { root: __dirname }));
 app.get('/sitemap.xml', (req, res) => res.sendFile('sitemap.xml', { root: __dirname }));
 
@@ -113,6 +125,7 @@ function haversineKm(lat1, lon1, lat2, lon2) {
 
 // 3. Entrega o HTML das seções dinamicamente com promoções e textos atualizados
 app.post('/api/ui', protectApi, (req, res) => {
+  noCache(res);
   const publicData = getPublicData();
   const html = renderSiteHtml(publicData);
   return res.json({
@@ -225,29 +238,34 @@ function bindEvents() {
     } catch (_) {}
   };
 
+  // Helper seguro de sessionStorage
+  function safeGetStore(k) { try { return sessionStorage.getItem(k); } catch (_) { return null; } }
+  function safeSetStore(k, v) { try { sessionStorage.setItem(k, v); } catch (_) {} }
+
   // Top bar & floating dismiss
   const topBar = document.getElementById('promoTopBar');
   const floatingWidget = document.getElementById('floatingPromoWidget');
-  if (topBar && sessionStorage.getItem('fluxo_hide_topbar') === '1') topBar.classList.add('hidden');
-  if (floatingWidget && sessionStorage.getItem('fluxo_hide_floating') === '1') floatingWidget.classList.add('hidden');
+  if (topBar && safeGetStore('fluxo_hide_topbar') === '1') topBar.classList.add('hidden');
+  if (floatingWidget && safeGetStore('fluxo_hide_floating') === '1') floatingWidget.classList.add('hidden');
 
   window.dismissTopBar = function () {
-    if (topBar) topBar.classList.add('hidden');
-    sessionStorage.setItem('fluxo_hide_topbar', '1');
+    const el = document.getElementById('promoTopBar');
+    if (el) el.classList.add('hidden');
+    safeSetStore('fluxo_hide_topbar', '1');
   };
   window.dismissFloatingPromo = function () {
-    if (floatingWidget) floatingWidget.classList.add('hidden');
-    sessionStorage.setItem('fluxo_hide_floating', '1');
+    const el = document.getElementById('floatingPromoWidget');
+    if (el) el.classList.add('hidden');
+    safeSetStore('fluxo_hide_floating', '1');
   };
 
   // Modal de Promoção (Imagem, Vídeo ou Banner Texto Automático)
-  const promoModal = document.getElementById('promoModal');
-  const promoModalHeader = document.getElementById('promoModalHeader');
-  const promoModalBody = document.getElementById('promoModalBody');
-
   window.openPromoModal = function (promoId) {
     const promo = promos.find((p) => p.id === promoId);
-    if (!promo || !promoModal) return;
+    const promoModal = document.getElementById('promoModal');
+    const promoModalHeader = document.getElementById('promoModalHeader');
+    const promoModalBody = document.getElementById('promoModalBody');
+    if (!promo || !promoModal || !promoModalHeader || !promoModalBody) return;
 
     const validity = formatValidityPt(promo.endsAt);
     promoModalHeader.innerHTML =
@@ -297,19 +315,30 @@ function bindEvents() {
   };
 
   window.closePromoModal = function () {
+    const promoModal = document.getElementById('promoModal');
     const vid = document.getElementById('promoModalVideo');
     if (vid) { try { vid.pause(); vid.src = ''; } catch (_) {} }
-    promoModal.classList.add('hidden');
-    promoModal.classList.remove('flex');
+    if (promoModal) {
+      promoModal.classList.add('hidden');
+      promoModal.classList.remove('flex');
+    }
   };
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (window.closePromoModal) window.closePromoModal();
+      if (window.closeImageModal) window.closeImageModal();
+      if (window.closeMapSimulator) window.closeMapSimulator();
+    }
+  });
 
   // Pop-up automático ao entrar (se alguma promoção ativa tiver display.popup = true)
   const popupPromo = promos.find((p) => p.display && p.display.popup);
   if (popupPromo) {
     const seenKey = 'fluxo_popup_seen_' + popupPromo.id + '_' + (popupPromo.updatedAt || '');
-    if (!sessionStorage.getItem(seenKey)) {
+    if (!safeGetStore(seenKey)) {
       setTimeout(() => {
-        sessionStorage.setItem(seenKey, '1');
+        safeSetStore(seenKey, '1');
         window.openPromoModal(popupPromo.id);
       }, 900);
     }
@@ -554,6 +583,7 @@ function bindEvents() {
 `;
 
 app.get('/app.js', protectApi, (req, res) => {
+  noCache(res);
   res.type('application/javascript').send(CLIENT_SCRIPT);
 });
 
