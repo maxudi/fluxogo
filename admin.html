@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Painel Admin — Fluxo Go</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'] },
+          colors: {
+            bgBase: '#070b14', bgCard: '#0e1626', bgCardAlt: '#131e33',
+            neonPink: '#ff2e93', neonOrange: '#ff7a18', neonGold: '#fbbf24',
+            neonCyan: '#22d3ee', neonPurple: '#a855f7'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #070b14; color: #f8fafc;
+      background-image:
+        radial-gradient(circle at 10% 10%, rgba(255, 46, 147, 0.12), transparent 36%),
+        radial-gradient(circle at 90% 15%, rgba(34, 211, 238, 0.11), transparent 38%);
+    }
+    .neon-gradient-text {
+      background: linear-gradient(90deg, #ff7a18 0%, #ff2e93 45%, #a855f7 78%, #22d3ee 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .panel-card { background: rgba(14, 22, 38, 0.92); border: 1px solid rgba(255, 255, 255, 0.1); }
+    .field-input {
+      width: 100%; border-radius: 0.75rem; background: #070b14;
+      border: 1px solid rgba(255,255,255,0.14); padding: 0.65rem 0.9rem;
+      font-size: 0.875rem; color: #fff; outline: none; transition: border-color .15s;
+    }
+    .field-input:focus { border-color: #22d3ee; }
+    .tab-btn-active {
+      background: linear-gradient(90deg, rgba(255,122,24,0.22), rgba(255,46,147,0.22), rgba(168,85,247,0.22));
+      border-color: rgba(255,46,147,0.55); color: #fff;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <!-- Toast -->
+  <div id="toast" class="fixed top-4 right-4 z-[100] hidden max-w-sm rounded-xl px-4 py-3 text-sm font-semibold shadow-2xl border"></div>
+
+  <!-- LOGIN VIEW -->
+  <div id="loginView" class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md panel-card rounded-3xl p-7 sm:p-8 space-y-6 shadow-2xl">
+      <div class="text-center space-y-2">
+        <img src="/assets/logo-fg-neon.jpeg" alt="Fluxo Go" class="w-14 h-14 rounded-2xl mx-auto object-cover border border-white/15" />
+        <h1 class="text-2xl font-extrabold neon-gradient-text">Painel Admin Fluxo Go</h1>
+        <p class="text-xs text-slate-400">Entre para gerenciar promoções, tarifas, textos e imagens do site.</p>
+      </div>
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Usuário</label>
+          <input id="loginUser" type="text" required autocomplete="username" placeholder="admin" class="field-input" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Senha</label>
+          <input id="loginPass" type="password" required autocomplete="current-password" placeholder="••••••••" class="field-input" />
+        </div>
+        <div id="loginError" class="hidden text-xs text-red-300 bg-red-500/10 border border-red-500/30 rounded-xl px-3 py-2"></div>
+        <button id="loginBtn" type="submit" class="w-full py-3 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-neonOrange via-neonPink to-neonPurple hover:brightness-110 transition shadow-lg shadow-neonPink/20">
+          Entrar no painel
+        </button>
+      </form>
+      <div class="text-center pt-2 border-t border-white/10">
+        <a href="/" class="text-xs text-slate-400 hover:text-neonCyan transition">← Voltar para o site público</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- DASHBOARD VIEW -->
+  <div id="dashboardView" class="hidden min-h-screen pb-16">
+    <header class="sticky top-0 z-30 bg-bgBase/90 backdrop-blur-xl border-b border-white/10">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <img id="adminHeaderLogo" src="/assets/logo-fg-neon.jpeg" alt="Fluxo Go" class="w-9 h-9 rounded-xl object-cover border border-white/15" />
+          <div>
+            <div class="font-extrabold text-base leading-none neon-gradient-text">Fluxo Go Admin</div>
+            <div class="text-[11px] text-slate-400">Logado como <strong id="adminUsernameLabel" class="text-slate-200">admin</strong></div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <a href="/" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 border border-white/15 text-slate-200 transition">Ver site ao vivo ↗</a>
+          <button type="button" onclick="logout()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-red-200 transition">Sair</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
+      <!-- Default password alert -->
+      <div id="defaultPassBanner" class="hidden rounded-2xl bg-amber-500/10 border border-amber-400/35 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm text-amber-200">
+        <span>⚠️ Você ainda está usando a senha padrão inicial. Recomendamos alterá-la agora na aba <strong>Segurança</strong>.</span>
+        <button type="button" onclick="switchTab('security')" class="px-3 py-1.5 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 font-bold text-amber-100 text-xs transition">Alterar senha</button>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <div class="flex flex-wrap gap-2">
+        <button type="button" data-tab="promotions" onclick="switchTab('promotions')" class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold border border-white/10 bg-white/5 text-slate-300 hover:text-white transition">🎯 Promoções</button>
+        <button type="button" data-tab="pricing" onclick="switchTab('pricing')" class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold border border-white/10 bg-white/5 text-slate-300 hover:text-white transition">💰 Tarifas &amp; Simuladores</button>
+        <button type="button" data-tab="site" onclick="switchTab('site')" class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold border border-white/10 bg-white/5 text-slate-300 hover:text-white transition">📝 Textos &amp; Imagens</button>
+        <button type="button" data-tab="links" onclick="switchTab('links')" class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold border border-white/10 bg-white/5 text-slate-300 hover:text-white transition">🔗 Links, App &amp; Contatos</button>
+        <button type="button" data-tab="security" onclick="switchTab('security')" class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold border border-white/10 bg-white/5 text-slate-300 hover:text-white transition">🔒 Segurança</button>
+      </div>
+
+      <!-- TAB 1: PROMOÇÕES -->
+      <section id="tab-promotions" class="tab-panel space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-extrabold">Gerenciar Promoções</h2>
+            <p class="text-xs sm:text-sm text-slate-400">Cadastre promoções com imagem, vídeo ou somente texto (banner automático), com validade e escolha de onde exibir.</p>
+          </div>
+          <button type="button" onclick="openPromoEditor(null)" class="px-5 py-3 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-neonOrange via-neonPink to-neonPurple hover:brightness-110 transition shadow-lg shadow-neonPink/20">
+            + Nova Promoção
+          </button>
+        </div>
+
+        <div id="promoStats" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+        <div id="promoList" class="grid md:grid-cols-2 xl:grid-cols-3 gap-5"></div>
+      </section>
+
+      <!-- TAB 2: TARIFAS & SIMULADORES -->
+      <section id="tab-pricing" class="tab-panel hidden">
+        <form id="pricingForm" class="panel-card rounded-3xl p-6 sm:p-8 max-w-2xl space-y-5">
+          <div>
+            <h2 class="text-xl font-extrabold">Tarifas &amp; Simuladores</h2>
+            <p class="text-xs text-slate-400 mt-1">Esses valores atualizam automaticamente os cálculos do simulador de corrida, rota no mapa e bônus por indicação.</p>
+          </div>
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1.5">Tarifa base até 1 km (R$)</label>
+              <input id="p_baseFare" type="number" step="0.01" min="0.5" required class="field-input" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1.5">Valor por km adicional (R$)</label>
+              <input id="p_addKm" type="number" step="0.01" min="0" required class="field-input" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1.5">Bônus Indique e Ganhe (%)</label>
+              <input id="p_refPct" type="number" step="0.1" min="0" max="100" required class="field-input" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1.5">Selo de prazo (Indique e Ganhe)</label>
+              <input id="p_refBadge" type="text" placeholder="Ex.: Até 31/12" class="field-input" />
+            </div>
+          </div>
+          <button type="submit" class="px-6 py-3 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-neonOrange via-neonPink to-neonPurple hover:brightness-110 transition">
+            Salvar tarifas
+          </button>
+        </form>
+      </section>
+
+      <!-- TAB 3: TEXTOS & IMAGENS -->
+      <section id="tab-site" class="tab-panel hidden">
+        <form id="siteForm" class="panel-card rounded-3xl p-6 sm:p-8 space-y-8">
+          <div class="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
+            <div>
+              <h2 class="text-xl font-extrabold">Textos &amp; Imagens do Site</h2>
+              <p class="text-xs text-slate-400 mt-1">Edite qualquer texto principal da página inicial, métricas de destaque, mascote e logo.</p>
+            </div>
+            <button type="submit" class="px-6 py-2.5 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-neonOrange via-neonPink to-neonPurple hover:brightness-110 transition">
+              Salvar alterações do site
+            </button>
+          </div>
+
+          <!-- Imagens Logo & Mascote -->
+          <div class="grid md:grid-cols-2 gap-6">
+            <div class="rounded-2xl bg-bgBase/70 border border-white/10 p-4 space-y-3">
+              <div class="text-sm font-bold text-white">Logo do Site</div>
+              <div class="flex items-center gap-4">
+                <img id="preview_logo" src="" alt="Logo" class="w-16 h-16 rounded-xl object-cover border border-white/15 bg-bgCard" />
+                <div class="flex-1 space-y-2">
+                  <input id="s_logoImage" type="text" class="field-input text-xs" placeholder="/assets/logo-fg-neon.jpeg" />
+                  <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/15 cursor-pointer transition">
+                    <span>Enviar nova logo</span>
+                    <input type="file" accept="image/*" class="hidden" onchange="uploadSiteAsset(this, 's_logoImage', 'preview_logo')" />
+                  </label>
+                </div>
+              </div>
+            </div>
+            <div class="rounded-2xl bg-bgBase/70 border border-white/10 p-4 space-y-3">
+              <div class="text-sm font-bold text-white">Imagem do Mascote (Topo)</div>
+              <div class="flex items-center gap-4">
+                <img id="preview_mascot" src="" alt="Mascote" class="w-16 h-16 rounded-xl object-cover border border-white/15 bg-bgCard" />
+                <div class="flex-1 space-y-2">
+                  <input id="s_mascotImage" type="text" class="field-input text-xs" placeholder="/assets/mascote-robo.jpeg" />
+                  <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/15 cursor-pointer transition">
+                    <span>Enviar novo mascote</span>
+                    <input type="file" accept="image/*" class="hidden" onchange="uploadSiteAsset(this, 's_mascotImage', 'preview_mascot')" />
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Identidade e Hero -->
+          <div class="space-y-4">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-neonCyan">Cabeçalho &amp; Topo (Hero)</h3>
+            <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div><label class="block text-xs text-slate-300 mb-1">Nome da marca</label><input id="s_brandName" class="field-input" /></div>
+              <div><label class="block text-xs text-slate-300 mb-1">Slogan</label><input id="s_slogan" class="field-input" /></div>
+              <div><label class="block text-xs text-slate-300 mb-1">Cidade principal</label><input id="s_cityBadge" class="field-input" /></div>
+              <div><label class="block text-xs text-slate-300 mb-1">Subtítulo do header</label><input id="s_cityShort" class="field-input" /></div>
+              <div class="sm:col-span-2"><label class="block text-xs text-slate-300 mb-1">Selo de alcance</label><input id="s_populationBadge" class="field-input" /></div>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-4">
+              <div><label class="block text-xs text-slate-300 mb-1">Título principal (parte branca)</label><input id="s_heroTitlePrefix" class="field-input" /></div>
+              <div><label class="block text-xs text-slate-300 mb-1">Título principal (destaque neon)</label><input id="s_heroTitleHighlight" class="field-input" /></div>
+            </div>
+            <div><label class="block text-xs text-slate-300 mb-1">Parágrafo de apresentação</label><textarea id="s_heroDescription" rows="3" class="field-input"></textarea></div>
+            <div class="grid sm:grid-cols-3 gap-4">
+              <div><label class="block text-xs text-slate-300 mb-1">Título do card Mascote</label><input id="s_mascotTitle" class="field-input" /></div>
+              <div><label class="block text-xs text-slate-300 mb-1">Frase abaixo do Mascote</label><input id="s_mascotQuote" class="field-input" /></div>
+              <div><label class="block text-xs text-slate-300 mb-1">Subtítulo abaixo do Mascote</label><input id="s_mascotSubtitle" class="field-input" /></div>
+            </div>
+          </div>
+
+          <!-- 3 Métricas Hero -->
+          <div class="space-y-3">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-neonGold">3 Cards de Métricas do Topo</h3>
+            <div class="grid md:grid-cols-3 gap-4">
+              <div class="rounded-xl bg-bgBase/70 border border-white/10 p-3.5 space-y-2">
+                <div class="text-xs font-bold text-neonGold">Card 1</div>
+                <input id="m0_val" placeholder="R$ 8,99" class="field-input" />
+                <input id="m0_lbl" placeholder="Corridas a partir de" class="field-input" />
+              </div>
+              <div class="rounded-xl bg-bgBase/70 border border-white/10 p-3.5 space-y-2">
+                <div class="text-xs font-bold text-neonCyan">Card 2</div>
+                <input id="m1_val" placeholder="5%" class="field-input" />
+                <input id="m1_lbl" placeholder="Acumulativo por indicação" class="field-input" />
+              </div>
+              <div class="rounded-xl bg-bgBase/70 border border-white/10 p-3.5 space-y-2">
+                <div class="text-xs font-bold text-neonPink">Card 3</div>
+                <input id="m2_val" placeholder="R$ 500" class="field-input" />
+                <input id="m2_lbl" placeholder="Sorteio no Pix (31/12)" class="field-input" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Seção Vantagens -->
+          <div class="space-y-4">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-neonOrange">Seção Vantagens</h3>
+            <div class="grid sm:grid-cols-2 gap-4">
+              <div><label class="block text-xs text-slate-300 mb-1">Etiqueta</label><input id="s_advantagesTag" class="field-input" /></div>
+              <div><label class="block text-xs text-slate-300 mb-1">Título</label><input id="s_advantagesTitle" class="field-input" /></div>
+            </div>
+            <div><label class="block text-xs text-slate-300 mb-1">Subtítulo</label><textarea id="s_advantagesSubtitle" rows="2" class="field-input"></textarea></div>
+            <div class="grid md:grid-cols-3 gap-4">
+              <div class="rounded-xl bg-bgBase/70 border border-white/10 p-3.5 space-y-2">
+                <div class="text-xs font-bold text-neonOrange">Card 01</div>
+                <input id="a0_title" class="field-input" />
+                <textarea id="a0_text" rows="3" class="field-input"></textarea>
+              </div>
+              <div class="rounded-xl bg-bgBase/70 border border-white/10 p-3.5 space-y-2">
+                <div class="text-xs font-bold text-neonPink">Card 02</div>
+                <input id="a1_title" class="field-input" />
+                <textarea id="a1_text" rows="3" class="field-input"></textarea>
+              </div>
+              <div class="rounded-xl bg-bgBase/70 border border-white/10 p-3.5 space-y-2">
+                <div class="text-xs font-bold text-neonCyan">Card 03</div>
+                <input id="a2_title" class="field-input" />
+                <textarea id="a2_text" rows="3" class="field-input"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- Outras Seções -->
+          <div class="space-y-4">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-neonPink">Campanhas, Download &amp; Contato</h3>
+            <div class="grid sm:grid-cols-3 gap-4">
+              <div><label class="block text-xs text-slate-300 mb-1">Tag Campanhas</label><input id="s_campaignsTag" class="field-input" /></div>
+              <div><label class="block text-xs text-slate-300 mb-1">Título Campanhas</label><input id="s_campaignsTitle" class="field-input" /></div>
+              <div><label class="block text-xs text-slate-300 mb-1">Subtítulo Campanhas</label><input id="s_campaignsSubtitle" class="field-input" /></div>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-4">
+              <div><label class="block text-xs text-slate-300 mb-1">Título Baixar App</label><input id="s_downloadTitle" class="field-input" /></div>
+              <div><label class="block text-xs text-slate-300 mb-1">Texto Baixar App</label><input id="s_downloadSubtitle" class="field-input" /></div>
+              <div><label class="block text-xs text-slate-300 mb-1">Título Contato</label><input id="s_contactTitle" class="field-input" /></div>
+              <div><label class="block text-xs text-slate-300 mb-1">Subtítulo Contato</label><input id="s_contactSubtitle" class="field-input" /></div>
+            </div>
+          </div>
+
+          <button type="submit" class="px-6 py-3 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-neonOrange via-neonPink to-neonPurple hover:brightness-110 transition">
+            Salvar alterações do site
+          </button>
+        </form>
+      </section>
+
+      <!-- TAB 4: LINKS & CONTATOS -->
+      <section id="tab-links" class="tab-panel hidden">
+        <form id="linksForm" class="panel-card rounded-3xl p-6 sm:p-8 max-w-3xl space-y-6">
+          <div>
+            <h2 class="text-xl font-extrabold">Links, Aplicativo &amp; Contatos</h2>
+            <p class="text-xs text-slate-400 mt-1">Configure links das lojas (inclusive ativar iOS quando sair), WhatsApp, 0800, Instagram e centro do mapa.</p>
+          </div>
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div class="sm:col-span-2"><label class="block text-xs text-slate-300 mb-1">URL Google Play (Android)</label><input id="l_googlePlayUrl" class="field-input" /></div>
+            <div class="sm:col-span-2 rounded-2xl bg-bgBase/70 border border-white/10 p-4 space-y-3">
+              <label class="flex items-center gap-2.5 text-sm font-bold cursor-pointer">
+                <input id="l_iosAvailable" type="checkbox" class="w-4 h-4 accent-neonCyan" />
+                <span>App iOS (App Store) já está publicado?</span>
+              </label>
+              <div class="grid sm:grid-cols-2 gap-3">
+                <div><label class="block text-xs text-slate-300 mb-1">URL da App Store (quando ativo)</label><input id="l_appStoreUrl" placeholder="https://apps.apple.com/..." class="field-input" /></div>
+                <div><label class="block text-xs text-slate-300 mb-1">Texto enquanto não publicado</label><input id="l_iosStatusText" placeholder="Em breve" class="field-input" /></div>
+              </div>
+            </div>
+            <div><label class="block text-xs text-slate-300 mb-1">Instagram (@)</label><input id="l_instagramHandle" class="field-input" /></div>
+            <div><label class="block text-xs text-slate-300 mb-1">URL do Instagram</label><input id="l_instagramUrl" class="field-input" /></div>
+            <div><label class="block text-xs text-slate-300 mb-1">Telefone 0800</label><input id="l_phone0800" class="field-input" /></div>
+            <div><label class="block text-xs text-slate-300 mb-1">WhatsApp (texto exibido)</label><input id="l_whatsappDisplay" class="field-input" /></div>
+            <div><label class="block text-xs text-slate-300 mb-1">WhatsApp (apenas números com 55)</label><input id="l_whatsappDigits" placeholder="5534920021971" class="field-input" /></div>
+            <div><label class="block text-xs text-slate-300 mb-1">E-mail oficial</label><input id="l_email" type="email" class="field-input" /></div>
+            <div><label class="block text-xs text-slate-300 mb-1">Domínio exibido no rodapé</label><input id="l_siteDomain" class="field-input" /></div>
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="block text-xs text-slate-300 mb-1">Mapa Latitude</label><input id="l_mapCenterLat" type="number" step="0.0001" class="field-input" /></div>
+              <div><label class="block text-xs text-slate-300 mb-1">Mapa Longitude</label><input id="l_mapCenterLng" type="number" step="0.0001" class="field-input" /></div>
+            </div>
+          </div>
+          <button type="submit" class="px-6 py-3 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-neonOrange via-neonPink to-neonPurple hover:brightness-110 transition">
+            Salvar links e contatos
+          </button>
+        </form>
+      </section>
+
+      <!-- TAB 5: SEGURANÇA -->
+      <section id="tab-security" class="tab-panel hidden space-y-6 max-w-2xl">
+        <form id="securityForm" class="panel-card rounded-3xl p-6 sm:p-8 space-y-4">
+          <div>
+            <h2 class="text-xl font-extrabold">Alterar Usuário e Senha</h2>
+            <p class="text-xs text-slate-400 mt-1">As credenciais ficam salvas com criptografia (scrypt) dentro do volume persistente <code>/app/data</code>.</p>
+          </div>
+          <div><label class="block text-xs text-slate-300 mb-1">Senha atual *</label><input id="sec_current" type="password" required class="field-input" /></div>
+          <div><label class="block text-xs text-slate-300 mb-1">Usuário</label><input id="sec_user" type="text" required class="field-input" /></div>
+          <div><label class="block text-xs text-slate-300 mb-1">Nova senha (mínimo 6 caracteres)</label><input id="sec_newPass" type="password" minlength="6" placeholder="Deixe vazio para manter a senha atual" class="field-input" /></div>
+          <button type="submit" class="px-6 py-3 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-neonOrange via-neonPink to-neonPurple hover:brightness-110 transition">
+            Atualizar credenciais
+          </button>
+        </form>
+
+        <div class="panel-card rounded-3xl p-6 space-y-2 text-xs text-slate-300">
+          <div class="text-sm font-bold text-neonCyan">Persistência no Docker (VPS / Coolify / Portainer)</div>
+          <p>Para não perder suas promoções, imagens, vídeos e senha ao atualizar o container, configure um volume persistente apontando para <code>/app/data</code> e defina o fuso <code>TZ=America/Sao_Paulo</code>.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL EDITOR DE PROMOÇÃO COM PREVIEW AO VIVO -->
+  <div id="promoEditorModal" class="fixed inset-0 z-50 hidden items-start justify-center bg-black/85 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto">
+    <div class="w-full max-w-6xl panel-card rounded-3xl p-5 sm:p-7 my-4 space-y-5 shadow-2xl">
+      <div class="flex items-center justify-between gap-4 border-b border-white/10 pb-4">
+        <div>
+          <h3 id="editorModalTitle" class="text-lg sm:text-xl font-extrabold">Nova Promoção</h3>
+          <p class="text-xs text-slate-400">Escolha imagem, vídeo ou somente texto (o sistema gera o banner automaticamente).</p>
+        </div>
+        <button type="button" onclick="closePromoEditor()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 transition">Fechar ✕</button>
+      </div>
+
+      <form id="promoForm" class="grid lg:grid-cols-12 gap-6">
+        <input type="hidden" id="pf_id" />
+
+        <!-- Coluna Formulário -->
+        <div class="lg:col-span-7 space-y-5">
+          <!-- Tipo de mídia -->
+          <div class="space-y-2">
+            <label class="block text-xs font-bold uppercase tracking-wider text-neonCyan">1. Formato da promoção</label>
+            <div class="grid grid-cols-3 gap-2.5">
+              <button type="button" data-mtype="image" onclick="setMediaType('image')" class="mtype-btn py-2.5 px-3 rounded-xl border text-xs sm:text-sm font-bold transition">🖼️ Imagem</button>
+              <button type="button" data-mtype="video" onclick="setMediaType('video')" class="mtype-btn py-2.5 px-3 rounded-xl border text-xs sm:text-sm font-bold transition">🎬 Vídeo</button>
+              <button type="button" data-mtype="text" onclick="setMediaType('text')" class="mtype-btn py-2.5 px-3 rounded-xl border text-xs sm:text-sm font-bold transition">✨ Só Texto</button>
+            </div>
+            <input type="hidden" id="pf_mediaType" value="image" />
+          </div>
+
+          <!-- Upload de Imagem/Vídeo -->
+          <div id="mediaUploadBlock" class="rounded-2xl bg-bgBase/75 border border-white/10 p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span id="mediaUploadLabel" class="text-xs font-bold text-slate-200">Arquivo de Imagem (JPG, PNG, WebP até 15 MB)</span>
+              <label class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-neonCyan/20 hover:bg-neonCyan/30 border border-neonCyan/40 cursor-pointer transition">
+                <span>⬆ Enviar arquivo</span>
+                <input id="pf_fileInput" type="file" accept="image/*" class="hidden" onchange="uploadPromoMedia(this)" />
+              </label>
+            </div>
+            <input id="pf_mediaUrl" type="text" placeholder="/uploads/... ou URL da imagem/vídeo" class="field-input text-xs" oninput="updateLivePreview()" />
+            <div id="uploadStatus" class="text-xs text-slate-400"></div>
+          </div>
+
+          <!-- Tema do Banner Automático (quando Só Texto) -->
+          <div id="textThemeBlock" class="hidden rounded-2xl bg-bgBase/75 border border-neonGold/25 p-4 space-y-2.5">
+            <div class="text-xs font-bold text-neonGold">Estilo visual do banner automático</div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <button type="button" data-theme="gold-neon" onclick="setBannerTheme('gold-neon')" class="theme-btn px-3 py-2 rounded-xl border text-xs font-bold transition">Dourado Neon</button>
+              <button type="button" data-theme="pink-purple" onclick="setBannerTheme('pink-purple')" class="theme-btn px-3 py-2 rounded-xl border text-xs font-bold transition">Rosa &amp; Roxo</button>
+              <button type="button" data-theme="cyan-emerald" onclick="setBannerTheme('cyan-emerald')" class="theme-btn px-3 py-2 rounded-xl border text-xs font-bold transition">Ciano Neon</button>
+              <button type="button" data-theme="orange-fire" onclick="setBannerTheme('orange-fire')" class="theme-btn px-3 py-2 rounded-xl border text-xs font-bold transition">Laranja Fogo</button>
+            </div>
+            <input type="hidden" id="pf_bannerTheme" value="gold-neon" />
+          </div>
+
+          <!-- Conteúdo -->
+          <div class="space-y-3">
+            <label class="block text-xs font-bold uppercase tracking-wider text-neonCyan">2. Conteúdo &amp; Cupom</label>
+            <div class="grid sm:grid-cols-2 gap-3">
+              <div><label class="block text-xs text-slate-300 mb-1">Título principal *</label><input id="pf_title" required placeholder="Ex.: Corra pagando só R$ 4,99!" class="field-input" oninput="updateLivePreview()" /></div>
+              <div><label class="block text-xs text-slate-300 mb-1">Valor / Destaque grande</label><input id="pf_highlightValue" placeholder="Ex.: R$ 4,99 ou 50% OFF" class="field-input" oninput="updateLivePreview()" /></div>
+              <div><label class="block text-xs text-slate-300 mb-1">Etiqueta / Selo</label><input id="pf_badge" placeholder="Ex.: 50% OFF • Seg a Sex" class="field-input" oninput="updateLivePreview()" /></div>
+              <div><label class="block text-xs text-slate-300 mb-1">Código do cupom (opcional)</label><input id="pf_couponCode" placeholder="Ex.: CORRE50" class="field-input uppercase" oninput="updateLivePreview()" /></div>
+            </div>
+            <div><label class="block text-xs text-slate-300 mb-1">Descrição</label><textarea id="pf_description" rows="2" placeholder="Explique rapidamente como aproveitar..." class="field-input" oninput="updateLivePreview()"></textarea></div>
+            <div><label class="block text-xs text-slate-300 mb-1">Regras / Rodapé (opcional)</label><input id="pf_rules" placeholder="Ex.: Válido para as 30 primeiras corridas do dia • Corridas até R$ 9,99" class="field-input" oninput="updateLivePreview()" /></div>
+            <div class="grid sm:grid-cols-2 gap-3">
+              <div><label class="block text-xs text-slate-300 mb-1">Texto do botão de ação</label><input id="pf_ctaText" placeholder="Ex.: Baixar app e usar cupom" class="field-input" oninput="updateLivePreview()" /></div>
+              <div><label class="block text-xs text-slate-300 mb-1">Link do botão (vazio = Google Play)</label><input id="pf_ctaUrl" placeholder="https://..." class="field-input" /></div>
+            </div>
+          </div>
+
+          <!-- Validade e Dias da Semana -->
+          <div class="space-y-3 rounded-2xl bg-bgBase/75 border border-white/10 p-4">
+            <label class="block text-xs font-bold uppercase tracking-wider text-neonGold">3. Validade &amp; Agendamento (Horário de Brasília)</label>
+            <div class="grid sm:grid-cols-3 gap-3">
+              <div><label class="block text-xs text-slate-300 mb-1">Início (opcional)</label><input id="pf_startsAt" type="datetime-local" class="field-input text-xs" onchange="updateLivePreview()" /></div>
+              <div><label class="block text-xs text-slate-300 mb-1">Válido até (opcional)</label><input id="pf_endsAt" type="datetime-local" class="field-input text-xs" onchange="updateLivePreview()" /></div>
+              <div><label class="block text-xs text-slate-300 mb-1">Prioridade (1 = topo)</label><input id="pf_priority" type="number" min="1" max="99" value="1" class="field-input" /></div>
+            </div>
+            <div class="space-y-1.5 pt-1">
+              <div class="text-xs text-slate-300">Restringir exibição por dias da semana <span class="text-slate-500">(deixe tudo desmarcado para exibir todos os dias)</span></div>
+              <div class="flex flex-wrap gap-2" id="weekdayCheckboxes">
+                <label class="px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs cursor-pointer"><input type="checkbox" value="0" class="mr-1 accent-neonPink" />Dom</label>
+                <label class="px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs cursor-pointer"><input type="checkbox" value="1" class="mr-1 accent-neonPink" />Seg</label>
+                <label class="px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs cursor-pointer"><input type="checkbox" value="2" class="mr-1 accent-neonPink" />Ter</label>
+                <label class="px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs cursor-pointer"><input type="checkbox" value="3" class="mr-1 accent-neonPink" />Qua</label>
+                <label class="px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs cursor-pointer"><input type="checkbox" value="4" class="mr-1 accent-neonPink" />Qui</label>
+                <label class="px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs cursor-pointer"><input type="checkbox" value="5" class="mr-1 accent-neonPink" />Sex</label>
+                <label class="px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs cursor-pointer"><input type="checkbox" value="6" class="mr-1 accent-neonPink" />Sáb</label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Onde exibir -->
+          <div class="space-y-3 rounded-2xl bg-bgBase/75 border border-white/10 p-4">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-bold uppercase tracking-wider text-neonPink">4. Onde exibir no site</label>
+              <label class="inline-flex items-center gap-2 text-xs font-bold text-emerald-300 cursor-pointer">
+                <input id="pf_active" type="checkbox" checked class="w-4 h-4 accent-emerald-400" />
+                <span>Promoção ativada</span>
+              </label>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-2.5 text-xs">
+              <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-white/5 border border-white/10 cursor-pointer">
+                <input id="pf_dispTopBar" type="checkbox" class="mt-0.5 accent-neonGold" />
+                <span><strong class="text-white block">Barra acima do menu</strong>Faixa em destaque no topo do site</span>
+              </label>
+              <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-white/5 border border-white/10 cursor-pointer">
+                <input id="pf_dispFloating" type="checkbox" class="mt-0.5 accent-neonPink" />
+                <span><strong class="text-white block">Botão flutuante ("voando")</strong>Selo animado no canto da tela</span>
+              </label>
+              <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-white/5 border border-white/10 cursor-pointer">
+                <input id="pf_dispPopup" type="checkbox" class="mt-0.5 accent-neonCyan" />
+                <span><strong class="text-white block">Pop-up ao abrir o site</strong>Exibe 1 vez por visita</span>
+              </label>
+              <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-white/5 border border-white/10 cursor-pointer">
+                <input id="pf_dispCampaigns" type="checkbox" checked class="mt-0.5 accent-neonPurple" />
+                <span><strong class="text-white block">Seção Campanhas</strong>Card na vitrine de promoções</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <button id="savePromoBtn" type="submit" class="px-6 py-3 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-neonOrange via-neonPink to-neonPurple hover:brightness-110 transition shadow-lg shadow-neonPink/20">
+              Salvar Promoção
+            </button>
+            <button type="button" onclick="closePromoEditor()" class="px-5 py-3 rounded-xl font-semibold text-xs text-slate-300 bg-white/5 hover:bg-white/10 border border-white/10 transition">
+              Cancelar
+            </button>
+          </div>
+        </div>
+
+        <!-- Coluna Preview ao Vivo -->
+        <div class="lg:col-span-5 space-y-3">
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Pré-visualização ao vivo</div>
+          <div id="livePreviewBox" class="rounded-2xl bg-bgBase border border-white/10 p-4 space-y-3 sticky top-4"></div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    let adminData = null;
+
+    const PREVIEW_THEMES = {
+      'gold-neon': {
+        bg: 'from-[#1a1305] via-[#0e1626] to-[#1a0b24]',
+        border: 'border-amber-400/40',
+        badge: 'bg-amber-400/20 text-amber-300 border-amber-400/40',
+        value: 'from-amber-200 via-amber-400 to-orange-500',
+        coupon: 'bg-gradient-to-r from-red-700 via-red-600 to-amber-600 border-amber-300/60 text-white'
+      },
+      'pink-purple': {
+        bg: 'from-[#220a1f] via-[#0e1626] to-[#150c2e]',
+        border: 'border-neonPink/40',
+        badge: 'bg-neonPink/20 text-pink-200 border-neonPink/40',
+        value: 'from-orange-300 via-neonPink to-purple-400',
+        coupon: 'bg-gradient-to-r from-neonPink via-neonPurple to-indigo-600 border-pink-300/50 text-white'
+      },
+      'cyan-emerald': {
+        bg: 'from-[#061e26] via-[#0e1626] to-[#071f1a]',
+        border: 'border-neonCyan/40',
+        badge: 'bg-neonCyan/15 text-cyan-200 border-neonCyan/40',
+        value: 'from-cyan-200 via-neonCyan to-emerald-300',
+        coupon: 'bg-gradient-to-r from-cyan-600 via-teal-600 to-emerald-600 border-cyan-300/50 text-white'
+      },
+      'orange-fire': {
+        bg: 'from-[#261105] via-[#0e1626] to-[#240a16]',
+        border: 'border-neonOrange/40',
+        badge: 'bg-neonOrange/20 text-orange-200 border-neonOrange/40',
+        value: 'from-yellow-200 via-neonOrange to-neonPink',
+        coupon: 'bg-gradient-to-r from-orange-600 via-red-600 to-pink-600 border-orange-300/50 text-white'
+      }
+    };
+
+    function esc(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg, isError = false) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = 'fixed top-4 right-4 z-[100] max-w-sm rounded-xl px-4 py-3 text-sm font-semibold shadow-2xl border ' +
+        (isError ? 'bg-red-950/95 border-red-500/50 text-red-100' : 'bg-emerald-950/95 border-emerald-500/50 text-emerald-100');
+      el.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 3400);
+    }
+
+    function formatValidity(endsAt) {
+      if (!endsAt) return '';
+      const m = String(endsAt).match(/^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/);
+      if (!m) return '';
+      return 'Válido até ' + m[3] + '/' + m[2] + '/' + m[1] + (m[4] ? ' às ' + m[4] + ':' + m[5] : '');
+    }
+
+    async function checkAuth() {
+      const res = await fetch('/api/admin/me');
+      const data = await res.json();
+      if (data.authenticated) {
+        document.getElementById('loginView').classList.add('hidden');
+        document.getElementById('dashboardView').classList.remove('hidden');
+        document.getElementById('adminUsernameLabel').textContent = data.username;
+        document.getElementById('sec_user').value = data.username;
+        document.getElementById('defaultPassBanner').classList.toggle('hidden', !data.isDefaultPassword);
+        await loadAdminData();
+        switchTab('promotions');
+      } else {
+        document.getElementById('loginView').classList.remove('hidden');
+        document.getElementById('dashboardView').classList.add('hidden');
+      }
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('loginError');
+      errEl.classList.add('hidden');
+      const btn = document.getElementById('loginBtn');
+      btn.disabled = true; btn.textContent = 'Entrando...';
+      try {
+        const res = await fetch('/api/admin/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            username: document.getElementById('loginUser').value.trim(),
+            password: document.getElementById('loginPass').value
+          })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          errEl.textContent = data.error || 'Falha no login.';
+          errEl.classList.remove('hidden');
+        } else {
+          document.getElementById('loginPass').value = '';
+          await checkAuth();
+        }
+      } catch (_) {
+        errEl.textContent = 'Erro de conexão com o servidor.';
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Entrar no painel';
+      }
+    });
+
+    async function logout() {
+      await fetch('/api/admin/logout', { method: 'POST' });
+      location.reload();
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
+      document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('tab-btn-active'));
+      const target = document.getElementById('tab-' + tabName);
+      if (target) target.classList.remove('hidden');
+      const btn = document.querySelector('.tab-btn[data-tab="' + tabName + '"]');
+      if (btn) btn.classList.add('tab-btn-active');
+    }
+
+    async function loadAdminData() {
+      const res = await fetch('/api/admin/data');
+      if (res.status === 401) return checkAuth();
+      adminData = await res.json();
+      if (!adminData.ok) return;
+      if (adminData.site && adminData.site.logoImage) {
+        document.getElementById('adminHeaderLogo').src = adminData.site.logoImage;
+      }
+      renderPromotionsTab();
+      fillPricingForm();
+      fillSiteForm();
+      fillLinksForm();
+    }
+
+    function statusBadgeHtml(status) {
+      const map = {
+        live: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40',
+        scheduled: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/40',
+        expired: 'bg-red-500/15 text-red-300 border-red-500/40',
+        off_day: 'bg-amber-500/15 text-amber-300 border-amber-500/40',
+        paused: 'bg-slate-500/20 text-slate-300 border-slate-500/40'
+      };
+      const cls = map[status?.state] || map.paused;
+      return '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ' + cls + '">' + esc(status?.label || 'Pausada') + '</span>';
+    }
+
+    function renderPromotionsTab() {
+      const list = adminData.promotions || [];
+      const liveCount = list.filter((p) => p.status?.state === 'live').length;
+      const schedCount = list.filter((p) => p.status?.state === 'scheduled').length;
+      const inactiveCount = list.length - liveCount - schedCount;
+
+      document.getElementById('promoStats').innerHTML =
+        '<div class="panel-card rounded-2xl p-4"><div class="text-xs text-slate-400">Total cadastradas</div><div class="text-2xl font-extrabold mt-1">' + list.length + '</div></div>' +
+        '<div class="panel-card rounded-2xl p-4"><div class="text-xs text-slate-400">Ativas no site agora</div><div class="text-2xl font-extrabold text-emerald-400 mt-1">' + liveCount + '</div></div>' +
+        '<div class="panel-card rounded-2xl p-4"><div class="text-xs text-slate-400">Agendadas</div><div class="text-2xl font-extrabold text-neonCyan mt-1">' + schedCount + '</div></div>' +
+        '<div class="panel-card rounded-2xl p-4"><div class="text-xs text-slate-400">Pausadas / Expiradas</div><div class="text-2xl font-extrabold text-amber-300 mt-1">' + inactiveCount + '</div></div>';
+
+      const container = document.getElementById('promoList');
+      if (!list.length) {
+        container.innerHTML = '<div class="col-span-full panel-card rounded-2xl p-8 text-center text-sm text-slate-400">Nenhuma promoção cadastrada ainda. Clique em <strong>+ Nova Promoção</strong> para começar.</div>';
+        return;
+      }
+
+      container.innerHTML = list.map((p) => {
+        const placements = [];
+        if (p.display?.topBar) placements.push('Barra topo');
+        if (p.display?.floating) placements.push('Flutuante');
+        if (p.display?.popup) placements.push('Pop-up');
+        if (p.display?.campaigns !== false) placements.push('Campanhas');
+
+        let thumb = '';
+        if (p.mediaType === 'image' && p.mediaUrl) {
+          thumb = '<img src="' + esc(p.mediaUrl) + '" alt="" class="w-full h-48 object-contain bg-bgBase" />';
+        } else if (p.mediaType === 'video' && p.mediaUrl) {
+          thumb = '<div class="w-full h-48 bg-black flex items-center justify-center relative"><video src="' + esc(p.mediaUrl) + '" muted playsinline preload="metadata" class="w-full h-full object-contain"></video><span class="absolute top-2 left-2 px-2 py-0.5 rounded bg-black/70 text-[10px] font-bold">🎬 VÍDEO</span></div>';
+        } else {
+          const th = PREVIEW_THEMES[p.bannerTheme] || PREVIEW_THEMES['gold-neon'];
+          thumb = '<div class="w-full h-48 p-4 bg-gradient-to-br ' + th.bg + ' flex flex-col items-center justify-center text-center space-y-1.5">' +
+            '<span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full border ' + th.badge + '">' + esc(p.badge || 'Banner Texto') + '</span>' +
+            '<div class="text-sm font-extrabold text-white line-clamp-2">' + esc(p.title) + '</div>' +
+            (p.highlightValue ? '<div class="text-2xl font-black bg-gradient-to-r ' + th.value + ' bg-clip-text text-transparent">' + esc(p.highlightValue) + '</div>' : '') +
+            '</div>';
+        }
+
+        const validity = formatValidity(p.endsAt);
+        return '<div class="panel-card rounded-2xl overflow-hidden flex flex-col justify-between">' +
+          '<div>' +
+            '<div class="border-b border-white/10">' + thumb + '</div>' +
+            '<div class="p-4 space-y-2.5">' +
+              '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                statusBadgeHtml(p.status) +
+                '<span class="text-[11px] text-slate-400">Ordem #' + esc(p.priority) + ' • ' + (p.mediaType === 'image' ? 'Imagem' : p.mediaType === 'video' ? 'Vídeo' : 'Texto') + '</span>' +
+              '</div>' +
+              '<h3 class="font-bold text-base text-white">' + esc(p.title) + '</h3>' +
+              (p.couponCode ? '<div class="text-xs font-extrabold text-neonGold">Cupom: ' + esc(p.couponCode) + '</div>' : '') +
+              (validity ? '<div class="text-xs text-slate-300">⏳ ' + esc(validity) + '</div>' : '<div class="text-xs text-slate-500">Sem data limite</div>') +
+              '<div class="flex flex-wrap gap-1.5 pt-1">' +
+                placements.map((pl) => '<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-white/5 border border-white/10 text-slate-300">' + esc(pl) + '</span>').join('') +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="px-4 py-3 border-t border-white/10 flex items-center justify-between gap-2 bg-bgBase/40">' +
+            '<button type="button" onclick="togglePromoActive(\'' + esc(p.id) + '\')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/5 hover:bg-white/10 border border-white/10 transition">' + (p.active ? 'Pausar' : 'Ativar') + '</button>' +
+            '<div class="flex items-center gap-2">' +
+              '<button type="button" onclick="openPromoEditor(\'' + esc(p.id) + '\')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-neonCyan/15 hover:bg-neonCyan/25 border border-neonCyan/40 text-cyan-200 transition">Editar</button>' +
+              '<button type="button" onclick="deletePromo(\'' + esc(p.id) + '\')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-red-200 transition">Excluir</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    function setMediaType(type) {
+      document.getElementById('pf_mediaType').value = type;
+      document.querySelectorAll('.mtype-btn').forEach((btn) => {
+        const active = btn.dataset.mtype === type;
+        btn.className = 'mtype-btn py-2.5 px-3 rounded-xl border text-xs sm:text-sm font-bold transition ' +
+          (active ? 'border-neonPink bg-neonPink/20 text-white' : 'border-white/10 bg-white/5 text-slate-300 hover:text-white');
+      });
+      const uploadBlock = document.getElementById('mediaUploadBlock');
+      const themeBlock = document.getElementById('textThemeBlock');
+      const fileInput = document.getElementById('pf_fileInput');
+      const label = document.getElementById('mediaUploadLabel');
+
+      if (type === 'text') {
+        uploadBlock.classList.add('hidden');
+        themeBlock.classList.remove('hidden');
+      } else {
+        uploadBlock.classList.remove('hidden');
+        themeBlock.classList.add('hidden');
+        if (type === 'video') {
+          fileInput.accept = 'video/mp4,video/webm,video/quicktime';
+          label.textContent = 'Arquivo de Vídeo (MP4, WebM ou MOV até 60 MB)';
+        } else {
+          fileInput.accept = 'image/jpeg,image/png,image/webp,image/gif';
+          label.textContent = 'Arquivo de Imagem (JPG, PNG, WebP até 15 MB)';
+        }
+      }
+      updateLivePreview();
+    }
+
+    function setBannerTheme(theme) {
+      document.getElementById('pf_bannerTheme').value = theme;
+      document.querySelectorAll('.theme-btn').forEach((btn) => {
+        const active = btn.dataset.theme === theme;
+        btn.className = 'theme-btn px-3 py-2 rounded-xl border text-xs font-bold transition ' +
+          (active ? 'border-neonGold bg-neonGold/20 text-white' : 'border-white/10 bg-white/5 text-slate-300');
+      });
+      updateLivePreview();
+    }
+
+    function openPromoEditor(promoId) {
+      const promo = promoId ? (adminData.promotions || []).find((p) => p.id === promoId) : null;
+      document.getElementById('editorModalTitle').textContent = promo ? 'Editar Promoção' : 'Nova Promoção';
+      document.getElementById('pf_id').value = promo ? promo.id : '';
+      document.getElementById('pf_title').value = promo ? promo.title : '';
+      document.getElementById('pf_highlightValue').value = promo ? promo.highlightValue : '';
+      document.getElementById('pf_badge').value = promo ? promo.badge : '';
+      document.getElementById('pf_couponCode').value = promo ? promo.couponCode : '';
+      document.getElementById('pf_description').value = promo ? promo.description : '';
+      document.getElementById('pf_rules').value = promo ? promo.rules : '';
+      document.getElementById('pf_ctaText').value = promo ? promo.ctaText : 'Baixar app e aproveitar';
+      document.getElementById('pf_ctaUrl').value = promo ? promo.ctaUrl : '';
+      document.getElementById('pf_mediaUrl').value = promo ? promo.mediaUrl : '';
+      document.getElementById('pf_startsAt').value = promo ? promo.startsAt : '';
+      document.getElementById('pf_endsAt').value = promo ? promo.endsAt : '';
+      document.getElementById('pf_priority').value = promo ? promo.priority : 1;
+      document.getElementById('pf_active').checked = promo ? Boolean(promo.active) : true;
+      document.getElementById('pf_dispTopBar').checked = promo ? Boolean(promo.display?.topBar) : false;
+      document.getElementById('pf_dispFloating').checked = promo ? Boolean(promo.display?.floating) : false;
+      document.getElementById('pf_dispPopup').checked = promo ? Boolean(promo.display?.popup) : false;
+      document.getElementById('pf_dispCampaigns').checked = promo ? promo.display?.campaigns !== false : true;
+      document.getElementById('uploadStatus').textContent = '';
+
+      const wdSet = new Set((promo && Array.isArray(promo.weekdays)) ? promo.weekdays.map(Number) : []);
+      document.querySelectorAll('#weekdayCheckboxes input[type="checkbox"]').forEach((cb) => {
+        cb.checked = wdSet.has(Number(cb.value));
+      });
+
+      setBannerTheme(promo?.bannerTheme || 'gold-neon');
+      setMediaType(promo?.mediaType || 'image');
+
+      const modal = document.getElementById('promoEditorModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePromoEditor() {
+      const modal = document.getElementById('promoEditorModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function updateLivePreview() {
+      const mediaType = document.getElementById('pf_mediaType').value;
+      const mediaUrl = document.getElementById('pf_mediaUrl').value.trim();
+      const title = document.getElementById('pf_title').value.trim() || 'Título da sua promoção';
+      const highlightValue = document.getElementById('pf_highlightValue').value.trim();
+      const badge = document.getElementById('pf_badge').value.trim();
+      const coupon = document.getElementById('pf_couponCode').value.trim().toUpperCase();
+      const desc = document.getElementById('pf_description').value.trim();
+      const rules = document.getElementById('pf_rules').value.trim();
+      const ctaText = document.getElementById('pf_ctaText').value.trim() || 'Aproveitar no app';
+      const endsAt = document.getElementById('pf_endsAt').value;
+      const themeKey = document.getElementById('pf_bannerTheme').value || 'gold-neon';
+      const validity = formatValidity(endsAt);
+      const brandName = adminData?.site?.brandName || 'Fluxo Go';
+      const logoImg = adminData?.site?.logoImage || '/assets/logo-fg-neon.jpeg';
+
+      let mediaPreview = '';
+      if (mediaType === 'image') {
+        mediaPreview = mediaUrl
+          ? '<div class="rounded-xl bg-black/50 border border-white/10 p-2 flex items-center justify-center"><img src="' + esc(mediaUrl) + '" class="max-h-72 w-auto object-contain rounded-lg" /></div>'
+          : '<div class="h-56 rounded-xl border border-dashed border-white/20 flex items-center justify-center text-xs text-slate-400">Envie uma imagem para visualizar aqui</div>';
+      } else if (mediaType === 'video') {
+        mediaPreview = mediaUrl
+          ? '<div class="rounded-xl bg-black border border-white/10 overflow-hidden"><video src="' + esc(mediaUrl) + '" controls playsinline class="max-h-72 w-full object-contain"></video></div>'
+          : '<div class="h-56 rounded-xl border border-dashed border-white/20 flex items-center justify-center text-xs text-slate-400">Envie um vídeo (MP4/WebM) para visualizar aqui</div>';
+      } else {
+        const th = PREVIEW_THEMES[themeKey] || PREVIEW_THEMES['gold-neon'];
+        mediaPreview =
+          '<div class="relative rounded-2xl p-6 bg-gradient-to-br ' + th.bg + ' border ' + th.border + ' text-center space-y-3 overflow-hidden">' +
+            '<div class="flex items-center justify-center gap-2"><img src="' + esc(logoImg) + '" class="w-7 h-7 rounded-lg object-cover border border-white/20" /><span class="font-extrabold text-sm neon-gradient-text">' + esc(brandName) + '</span></div>' +
+            (badge ? '<div><span class="inline-flex px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ' + th.badge + '">' + esc(badge) + '</span></div>' : '') +
+            '<div class="text-xl font-extrabold text-white leading-tight">' + esc(title) + '</div>' +
+            (highlightValue ? '<div class="text-4xl font-black bg-gradient-to-r ' + th.value + ' bg-clip-text text-transparent">' + esc(highlightValue) + '</div>' : '') +
+            (coupon ? '<div><span class="inline-flex px-4 py-1.5 rounded-xl border text-xs font-extrabold tracking-widest ' + th.coupon + '">CUPOM: ' + esc(coupon) + '</span></div>' : '') +
+            (rules ? '<p class="text-[11px] text-slate-300 pt-2 border-t border-white/10">' + esc(rules) + '</p>' : '') +
+            (validity ? '<p class="text-[11px] font-semibold text-amber-300">' + esc(validity) + '</p>' : '') +
+          '</div>';
+      }
+
+      document.getElementById('livePreviewBox').innerHTML =
+        mediaPreview +
+        '<div class="space-y-2 pt-2">' +
+          '<div class="font-bold text-base text-white">' + esc(title) + '</div>' +
+          (desc ? '<p class="text-xs text-slate-300 leading-relaxed">' + esc(desc) + '</p>' : '') +
+          (coupon ? '<div class="rounded-xl bg-bgCard border border-neonGold/35 px-3 py-2 flex items-center justify-between text-xs"><span class="font-extrabold text-neonGold tracking-wider">CUPOM: ' + esc(coupon) + '</span><span class="px-2 py-0.5 rounded bg-neonGold/20 text-neonGold font-bold">Copiar</span></div>' : '') +
+          '<div class="pt-1"><span class="inline-flex px-4 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-neonOrange via-neonPink to-neonPurple">' + esc(ctaText) + ' →</span></div>' +
+        '</div>';
+    }
+
+    async function uploadPromoMedia(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const status = document.getElementById('uploadStatus');
+      status.textContent = 'Enviando arquivo... aguarde.';
+      const fd = new FormData();
+      fd.append('file', file);
+      try {
+        const res = await fetch('/api/admin/upload', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          status.textContent = 'Erro: ' + (data.error || 'falha no upload.');
+          showToast(data.error || 'Erro ao enviar arquivo.', true);
+          return;
+        }
+        document.getElementById('pf_mediaUrl').value = data.url;
+        setMediaType(data.mediaType);
+        status.textContent = 'Arquivo enviado com sucesso (' + (data.size / 1024 / 1024).toFixed(2) + ' MB).';
+        showToast('Arquivo enviado!');
+      } catch (_) {
+        status.textContent = 'Erro de conexão durante o upload.';
+        showToast('Erro de conexão no upload.', true);
+      } finally {
+        input.value = '';
+      }
+    }
+
+    async function uploadSiteAsset(input, targetInputId, previewImgId) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const fd = new FormData();
+      fd.append('file', file);
+      try {
+        const res = await fetch('/api/admin/upload', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!res.ok || !data.ok) return showToast(data.error || 'Erro no upload.', true);
+        document.getElementById(targetInputId).value = data.url;
+        document.getElementById(previewImgId).src = data.url;
+        showToast('Imagem enviada! Clique em "Salvar alterações do site" para publicar.');
+      } catch (_) {
+        showToast('Erro de conexão no upload.', true);
+      } finally {
+        input.value = '';
+      }
+    }
+
+    document.getElementById('promoForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('pf_id').value;
+      const weekdays = [...document.querySelectorAll('#weekdayCheckboxes input[type="checkbox"]:checked')].map((cb) => Number(cb.value));
+      const payload = {
+        active: document.getElementById('pf_active').checked,
+        priority: Number(document.getElementById('pf_priority').value) || 1,
+        mediaType: document.getElementById('pf_mediaType').value,
+        mediaUrl: document.getElementById('pf_mediaUrl').value.trim(),
+        bannerTheme: document.getElementById('pf_bannerTheme').value,
+        title: document.getElementById('pf_title').value.trim(),
+        highlightValue: document.getElementById('pf_highlightValue').value.trim(),
+        badge: document.getElementById('pf_badge').value.trim(),
+        couponCode: document.getElementById('pf_couponCode').value.trim().toUpperCase(),
+        description: document.getElementById('pf_description').value.trim(),
+        rules: document.getElementById('pf_rules').value.trim(),
+        ctaText: document.getElementById('pf_ctaText').value.trim(),
+        ctaUrl: document.getElementById('pf_ctaUrl').value.trim(),
+        startsAt: document.getElementById('pf_startsAt').value,
+        endsAt: document.getElementById('pf_endsAt').value,
+        weekdays,
+        display: {
+          topBar: document.getElementById('pf_dispTopBar').checked,
+          floating: document.getElementById('pf_dispFloating').checked,
+          popup: document.getElementById('pf_dispPopup').checked,
+          campaigns: document.getElementById('pf_dispCampaigns').checked
+        }
+      };
+
+      const url = id ? '/api/admin/promotions/' + encodeURIComponent(id) : '/api/admin/promotions';
+      const method = id ? 'PUT' : 'POST';
+      const res = await fetch(url, {
+        method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) return showToast(data.error || 'Erro ao salvar promoção.', true);
+
+      closePromoEditor();
+      showToast(id ? 'Promoção atualizada!' : 'Promoção criada com sucesso!');
+      await loadAdminData();
+    });
+
+    async function togglePromoActive(id) {
+      const promo = (adminData.promotions || []).find((p) => p.id === id);
+      if (!promo) return;
+      const res = await fetch('/api/admin/promotions/' + encodeURIComponent(id), {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...promo, active: !promo.active })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) return showToast(data.error || 'Erro ao atualizar.', true);
+      showToast(promo.active ? 'Promoção pausada.' : 'Promoção ativada!');
+      await loadAdminData();
+    }
+
+    async function deletePromo(id) {
+      if (!confirm('Deseja realmente excluir esta promoção?')) return;
+      const res = await fetch('/api/admin/promotions/' + encodeURIComponent(id), { method: 'DELETE' });
+      const data = await res.json();
+      if (!res.ok || !data.ok) return showToast(data.error || 'Erro ao excluir.', true);
+      showToast('Promoção excluída.');
+      await loadAdminData();
+    }
+
+    // Tarifas
+    function fillPricingForm() {
+      const p = adminData.pricing || {};
+      document.getElementById('p_baseFare').value = p.baseFareUpTo1Km ?? 8.99;
+      document.getElementById('p_addKm').value = p.additionalKmPrice ?? 0.5;
+      document.getElementById('p_refPct').value = p.referralPercent ?? 5;
+      document.getElementById('p_refBadge').value = p.referralBadge ?? '';
+    }
+
+    document.getElementById('pricingForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await fetch('/api/admin/pricing', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          baseFareUpTo1Km: Number(document.getElementById('p_baseFare').value),
+          additionalKmPrice: Number(document.getElementById('p_addKm').value),
+          referralPercent: Number(document.getElementById('p_refPct').value),
+          referralBadge: document.getElementById('p_refBadge').value.trim()
+        })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) return showToast(data.error || 'Erro ao salvar tarifas.', true);
+      showToast('Tarifas atualizadas no site!');
+      await loadAdminData();
+    });
+
+    // Site textos e imagens
+    function fillSiteForm() {
+      const s = adminData.site || {};
+      const keys = [
+        'brandName','slogan','cityBadge','cityShort','populationBadge',
+        'heroTitlePrefix','heroTitleHighlight','heroDescription',
+        'mascotTitle','mascotQuote','mascotSubtitle','mascotImage','logoImage',
+        'advantagesTag','advantagesTitle','advantagesSubtitle',
+        'campaignsTag','campaignsTitle','campaignsSubtitle',
+        'downloadTitle','downloadSubtitle','contactTitle','contactSubtitle'
+      ];
+      keys.forEach((k) => {
+        const el = document.getElementById('s_' + k);
+        if (el) el.value = s[k] ?? '';
+      });
+      document.getElementById('preview_logo').src = s.logoImage || '/assets/logo-fg-neon.jpeg';
+      document.getElementById('preview_mascot').src = s.mascotImage || '/assets/mascote-robo.jpeg';
+
+      const m = s.heroMetrics || [];
+      for (let i = 0; i < 3; i++) {
+        document.getElementById('m' + i + '_val').value = m[i]?.value ?? '';
+        document.getElementById('m' + i + '_lbl').value = m[i]?.label ?? '';
+      }
+      const a = s.advantagesCards || [];
+      for (let i = 0; i < 3; i++) {
+        document.getElementById('a' + i + '_title').value = a[i]?.title ?? '';
+        document.getElementById('a' + i + '_text').value = a[i]?.text ?? '';
+      }
+    }
+
+    document.getElementById('siteForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const keys = [
+        'brandName','slogan','cityBadge','cityShort','populationBadge',
+        'heroTitlePrefix','heroTitleHighlight','heroDescription',
+        'mascotTitle','mascotQuote','mascotSubtitle','mascotImage','logoImage',
+        'advantagesTag','advantagesTitle','advantagesSubtitle',
+        'campaignsTag','campaignsTitle','campaignsSubtitle',
+        'downloadTitle','downloadSubtitle','contactTitle','contactSubtitle'
+      ];
+      const payload = {};
+      keys.forEach((k) => {
+        const el = document.getElementById('s_' + k);
+        if (el) payload[k] = el.value.trim();
+      });
+      payload.heroMetrics = [0, 1, 2].map((i) => ({
+        value: document.getElementById('m' + i + '_val').value.trim(),
+        label: document.getElementById('m' + i + '_lbl').value.trim()
+      }));
+      payload.advantagesCards = [0, 1, 2].map((i) => ({
+        num: String(i + 1).padStart(2, '0'),
+        title: document.getElementById('a' + i + '_title').value.trim(),
+        text: document.getElementById('a' + i + '_text').value.trim()
+      }));
+
+      const res = await fetch('/api/admin/site', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) return showToast(data.error || 'Erro ao salvar site.', true);
+      showToast('Alterações do site publicadas!');
+      await loadAdminData();
+    });
+
+    // Links e contatos
+    function fillLinksForm() {
+      const l = adminData.links || {};
+      document.getElementById('l_googlePlayUrl').value = l.googlePlayUrl ?? '';
+      document.getElementById('l_iosAvailable').checked = Boolean(l.iosAvailable);
+      document.getElementById('l_appStoreUrl').value = l.appStoreUrl ?? '';
+      document.getElementById('l_iosStatusText').value = l.iosStatusText ?? 'Em breve';
+      document.getElementById('l_instagramHandle').value = l.instagramHandle ?? '';
+      document.getElementById('l_instagramUrl').value = l.instagramUrl ?? '';
+      document.getElementById('l_phone0800').value = l.phone0800 ?? '';
+      document.getElementById('l_whatsappDisplay').value = l.whatsappDisplay ?? '';
+      document.getElementById('l_whatsappDigits').value = l.whatsappDigits ?? '';
+      document.getElementById('l_email').value = l.email ?? '';
+      document.getElementById('l_siteDomain').value = l.siteDomain ?? '';
+      document.getElementById('l_mapCenterLat').value = l.mapCenterLat ?? -18.4744;
+      document.getElementById('l_mapCenterLng').value = l.mapCenterLng ?? -47.1994;
+    }
+
+    document.getElementById('linksForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await fetch('/api/admin/links', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          googlePlayUrl: document.getElementById('l_googlePlayUrl').value.trim(),
+          iosAvailable: document.getElementById('l_iosAvailable').checked,
+          appStoreUrl: document.getElementById('l_appStoreUrl').value.trim(),
+          iosStatusText: document.getElementById('l_iosStatusText').value.trim(),
+          instagramHandle: document.getElementById('l_instagramHandle').value.trim(),
+          instagramUrl: document.getElementById('l_instagramUrl').value.trim(),
+          phone0800: document.getElementById('l_phone0800').value.trim(),
+          whatsappDisplay: document.getElementById('l_whatsappDisplay').value.trim(),
+          whatsappDigits: document.getElementById('l_whatsappDigits').value.trim(),
+          email: document.getElementById('l_email').value.trim(),
+          siteDomain: document.getElementById('l_siteDomain').value.trim(),
+          mapCenterLat: Number(document.getElementById('l_mapCenterLat').value),
+          mapCenterLng: Number(document.getElementById('l_mapCenterLng').value)
+        })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) return showToast(data.error || 'Erro ao salvar links.', true);
+      showToast('Links e contatos atualizados!');
+      await loadAdminData();
+    });
+
+    // Segurança
+    document.getElementById('securityForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await fetch('/api/admin/change-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          currentPassword: document.getElementById('sec_current').value,
+          newUsername: document.getElementById('sec_user').value.trim(),
+          newPassword: document.getElementById('sec_newPass').value
+        })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) return showToast(data.error || 'Erro ao atualizar credenciais.', true);
+      document.getElementById('sec_current').value = '';
+      document.getElementById('sec_newPass').value = '';
+      document.getElementById('defaultPassBanner').classList.add('hidden');
+      document.getElementById('adminUsernameLabel').textContent = data.username;
+      showToast('Credenciais atualizadas com sucesso!');
+    });
+
+    checkAuth();
+  </script>
+</body>
+</html>

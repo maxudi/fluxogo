@@ -1,32 +1,73 @@
 const express = require('express');
 const nodemailer = require('nodemailer');
+const multer = require('multer');
+const path = require('path');
+const crypto = require('crypto');
+
+const {
+  UPLOADS_DIR,
+  ensureStorageDirs,
+  loadData,
+  saveData,
+  evaluatePromotionStatus,
+  normalizePromotion,
+  getSortedPromotions,
+  getPublicData,
+  deleteUploadIfLocal,
+} = require('./lib/store');
+const {
+  verifyCredentials,
+  updateCredentials,
+  createSessionCookie,
+  clearSessionCookie,
+  getAuthenticatedSession,
+  requireAdmin,
+  checkLoginRateLimit,
+  recordFailedLogin,
+  clearLoginAttempts,
+} = require('./lib/auth');
+const { renderSiteHtml, formatBRL } = require('./lib/renderSite');
+
+ensureStorageDirs();
 
 const app = express();
 app.set('trust proxy', 1);
-app.use(express.json({ limit: '50kb' }));
+app.use(express.json({ limit: '1mb' }));
 
 // 1. Bloqueia acesso direto a arquivos internos do servidor
 app.use((req, res, next) => {
   const blocked = ['/server.js', '/package.json', '/package-lock.json', '/Dockerfile', '/.env'];
-  if (blocked.includes(req.path)) {
+  if (blocked.includes(req.path) || req.path.startsWith('/lib/') || req.path.startsWith('/data/')) {
     return res.status(403).json({ ok: false, error: 'Acesso negado.' });
   }
   next();
 });
 
-// Serve apenas assets públicos (imagens) e o index.html pelado
-app.use('/assets', express.static('assets'));
-app.get('/', (req, res) => res.sendFile('index.html', { root: '.' }));
-app.get('/robots.txt', (req, res) => res.sendFile('robots.txt', { root: '.' }));
-app.get('/sitemap.xml', (req, res) => res.sendFile('sitemap.xml', { root: '.' }));
+// Assets públicos e uploads persistentes
+app.use('/assets', express.static(path.join(__dirname, 'assets')));
+app.use(
+  '/uploads',
+  (req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    next();
+  },
+  express.static(UPLOADS_DIR)
+);
+
+app.get('/', (req, res) => res.sendFile('index.html', { root: __dirname }));
+app.get('/admin', (req, res) => res.sendFile('admin.html', { root: __dirname }));
+app.get('/robots.txt', (req, res) => res.sendFile('robots.txt', { root: __dirname }));
+app.get('/sitemap.xml', (req, res) => res.sendFile('sitemap.xml', { root: __dirname }));
 
 // 2. Proteção de Origem + Rate Limit leve em memória
 const rateMap = new Map();
 function protectApi(req, res, next) {
   const origin = req.get('origin') || req.get('referer') || '';
+  const host = (req.get('host') || '').split(':')[0];
   const allowedHosts = ['fluxogoapp.com.br', 'localhost', '127.0.0.1'];
-  const isAllowedOrigin = origin && allowedHosts.some((host) => origin.includes(host));
+  if (host) allowedHosts.push(host);
 
+  const isAllowedOrigin = origin && allowedHosts.some((h) => origin.includes(h));
   if (!isAllowedOrigin) {
     return res.status(403).json({ ok: false, error: 'Origem não autorizada.' });
   }
@@ -42,26 +83,19 @@ function protectApi(req, res, next) {
   }
   rateMap.set(ip, entry);
 
-  if (entry.count > 80) {
+  if (entry.count > 100) {
     return res.status(429).json({ ok: false, error: 'Muitas solicitações.' });
   }
 
   next();
 }
 
-// Regras de negócio protegidas no Backend
-const TARIFA_BASE_ATE_1KM = 8.99;
-const VALOR_KM_ADICIONAL = 0.50;
-const PERCENTUAL_INDICACAO = 0.05;
-
-function calcularValorCorrida(km) {
+function calcularValorCorrida(km, pricing) {
+  const baseFare = Number(pricing?.baseFareUpTo1Km) || 8.99;
+  const addKm = Number(pricing?.additionalKmPrice) || 0.5;
   const distancia = Math.max(0.1, Number(km) || 1);
-  if (distancia <= 1) return TARIFA_BASE_ATE_1KM;
-  return Number((TARIFA_BASE_ATE_1KM + (distancia - 1) * VALOR_KM_ADICIONAL).toFixed(2));
-}
-
-function formatBRL(val) {
-  return val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  if (distancia <= 1) return baseFare;
+  return Number((baseFare + (distancia - 1) * addKm).toFixed(2));
 }
 
 function haversineKm(lat1, lon1, lat2, lon2) {
@@ -77,306 +111,30 @@ function haversineKm(lat1, lon1, lat2, lon2) {
   return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
 }
 
-// 3. Entrega o HTML das seções dinamicamente apenas para o domínio autorizado
-const TEMPLATE_HTML = `
-  <header class="sticky top-0 z-40 glass-panel border-b border-white/10">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-      <a href="#topo" class="flex items-center gap-3 group">
-        <span class="w-10 h-10 rounded-xl overflow-hidden border border-white/15 bg-bgCard flex items-center justify-center shrink-0">
-          <img src="./assets/logo-fg-neon.jpeg" alt="Logo Fluxo Go" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
-          <span class="hidden w-full h-full items-center justify-center font-extrabold text-sm neon-gradient-text">FG</span>
-        </span>
-        <div>
-          <span class="font-extrabold tracking-tight text-lg block leading-none">Fluxo Go</span>
-          <span class="text-[11px] text-slate-400">Coromandel/MG • Até 25 mil hab.</span>
-        </div>
-      </a>
-      <nav class="hidden md:flex items-center gap-6 text-sm text-slate-300">
-        <a href="#vantagens" class="hover:text-white transition">Por que Fluxo Go</a>
-        <a href="#simuladores" class="hover:text-white transition">Simuladores</a>
-        <a href="#campanhas" class="hover:text-white transition">Campanhas</a>
-        <a href="#baixar" class="hover:text-white transition">Baixar App</a>
-        <a href="#contato" class="hover:text-white transition">Contato</a>
-      </nav>
-      <div class="flex items-center gap-2.5">
-        <a href="https://www.instagram.com/fluxogooficial?dmpr=MXN1M2phc2dvcDE5MQ==" target="_blank" rel="noopener noreferrer" class="hidden sm:inline-flex items-center px-3 py-2 rounded-lg text-xs font-semibold bg-white/5 hover:bg-white/10 border border-white/10 transition">@fluxogooficial</a>
-        <a href="https://play.google.com/store/apps/details?id=pss.fluxogo" target="_blank" rel="noopener noreferrer" class="inline-flex items-center px-4 py-2 rounded-lg text-xs sm:text-sm font-bold text-white bg-gradient-to-r from-neonOrange via-neonPink to-neonPurple hover:opacity-95 transition shadow-lg shadow-neonPink/20">Baixar Android</a>
-      </div>
-    </div>
-  </header>
-
-  <section id="topo" class="relative overflow-hidden pt-10 pb-16 sm:pt-14 sm:pb-24">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 grid lg:grid-cols-12 gap-10 items-center">
-      <div class="lg:col-span-7 space-y-6">
-        <div class="inline-flex flex-wrap items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-medium text-slate-200">
-          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-          <span>Nascido em <strong>Coromandel/MG</strong></span>
-          <span class="text-slate-500">•</span>
-          <span>Feito para cidades até <strong>25.000 habitantes</strong></span>
-        </div>
-        <p class="text-sm sm:text-base font-bold uppercase tracking-wider text-neonCyan">Seu compromisso é nossa missão!</p>
-        <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.12]">
-          Uma nova opção de mobilidade feita aqui na nossa cidade:
-          <span class="neon-gradient-text">corridas a partir de R$ 8,99.</span>
-        </h1>
-        <p class="text-base sm:text-lg text-slate-300 leading-relaxed max-w-2xl">
-          O <strong class="text-white">Fluxo Go</strong> nasceu em Coromandel e é feito por pessoas daqui, que conhecem a nossa rotina e acreditam no que construímos juntos. Uma alternativa simples, próxima e sem surpresa no final — com valor definido na hora, <strong class="text-neonGold">5% acumulativo</strong> por indicação e <strong class="text-white">sorteio de R$ 500 no Pix</strong>.
-        </p>
-        <div class="flex flex-wrap items-center gap-3.5 pt-1">
-          <a href="https://play.google.com/store/apps/details?id=pss.fluxogo" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center px-6 py-3.5 rounded-xl font-bold text-sm sm:text-base text-white bg-gradient-to-r from-neonOrange via-neonPink to-neonPurple hover:brightness-110 transition shadow-xl shadow-neonPink/25">Disponível no Google Play</a>
-          <span class="inline-flex items-center px-4 py-3.5 rounded-xl font-semibold text-xs sm:text-sm text-slate-300 bg-white/5 border border-white/10">iOS (App Store): <strong class="ml-1.5 text-neonCyan">Em breve</strong></span>
-          <a href="#contato" class="inline-flex items-center justify-center px-5 py-3.5 rounded-xl font-semibold text-sm text-slate-200 hover:bg-white/5 border border-white/15 transition">Levar para minha cidade</a>
-        </div>
-        <div class="grid grid-cols-3 gap-3 sm:gap-4 pt-4 border-t border-white/10 max-w-xl">
-          <div class="bg-bgCard/80 rounded-xl p-3 border border-white/10"><div class="text-lg sm:text-2xl font-extrabold text-neonGold">R$ 8,99</div><div class="text-[11px] sm:text-xs text-slate-400">Corridas a partir de</div></div>
-          <div class="bg-bgCard/80 rounded-xl p-3 border border-white/10"><div class="text-lg sm:text-2xl font-extrabold text-neonCyan">5%</div><div class="text-[11px] sm:text-xs text-slate-400">Acumulativo por indicação</div></div>
-          <div class="bg-bgCard/80 rounded-xl p-3 border border-white/10"><div class="text-lg sm:text-2xl font-extrabold text-neonPink">R$ 500</div><div class="text-[11px] sm:text-xs text-slate-400">Sorteio no Pix (31/12)</div></div>
-        </div>
-      </div>
-      <div class="lg:col-span-5">
-        <div class="relative rounded-3xl bg-bgCard neon-border p-5 sm:p-6 overflow-hidden">
-          <div class="flex items-center justify-between mb-4">
-            <span class="text-xs font-semibold uppercase tracking-wider text-neonCyan">Mascote Oficial Fluxo Go</span>
-            <span class="text-xs px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-slate-300">Coromandel/MG</span>
-          </div>
-          <div class="rounded-2xl overflow-hidden bg-bgBase/80 border border-white/10 aspect-[4/5] flex items-center justify-center relative">
-            <img src="./assets/mascote-robo.jpeg" alt="Mascote oficial do Fluxo Go" class="w-full h-full object-cover cursor-pointer" onclick="openImageModal('./assets/mascote-robo.jpeg', 'Mascote Oficial Fluxo Go — Seu compromisso é nossa missão!')" />
-          </div>
-          <div class="mt-4 pt-4 border-t border-white/10 flex items-center justify-between gap-3">
-            <div>
-              <p class="text-sm font-bold text-white">“Seu compromisso é nossa missão!”</p>
-              <p class="text-xs text-slate-400">Preço transparente, sem surpresa nem acréscimo.</p>
-            </div>
-            <button type="button" onclick="openImageModal('./assets/mascote-robo.jpeg', 'Mascote Oficial Fluxo Go — Seu compromisso é nossa missão!')" class="px-3 py-2 rounded-lg text-xs font-semibold bg-white/5 hover:bg-white/10 border border-white/10 transition shrink-0">Ampliar</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section id="vantagens" class="py-16 border-t border-white/10 bg-bgCard/40">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6">
-      <div class="max-w-2xl mb-10">
-        <span class="text-xs font-bold uppercase tracking-wider text-neonOrange">Coisa nossa, do interior</span>
-        <h2 class="text-2xl sm:text-4xl font-extrabold mt-2">Pensado para a nossa realidade, passo a passo</h2>
-        <p class="text-slate-300 mt-3">É muito bom ver um projeto daqui ganhando forma e acompanhando o crescimento da cidade, com os pés no chão. Começando por <strong class="text-white">Coromandel/MG</strong>, o Fluxo Go valoriza quem mora, trabalha e empreende no município.</p>
-      </div>
-      <div class="grid md:grid-cols-3 gap-6">
-        <div class="rounded-2xl bg-bgCard neon-border p-6 space-y-3"><div class="w-10 h-10 rounded-xl bg-neonOrange/15 text-neonOrange flex items-center justify-center font-extrabold">01</div><h3 class="text-lg font-bold">Feito por gente da cidade</h3><p class="text-sm text-slate-300 leading-relaxed">Um aplicativo criado localmente, pensado para a rotina real do interior e para crescer junto com <strong class="text-white">Coromandel</strong> e municípios vizinhos.</p></div>
-        <div class="rounded-2xl bg-bgCard neon-border p-6 space-y-3"><div class="w-10 h-10 rounded-xl bg-neonPink/15 text-neonPink flex items-center justify-center font-extrabold">02</div><h3 class="text-lg font-bold">Preço justo e sem surpresa</h3><p class="text-sm text-slate-300 leading-relaxed">Corridas a partir de <strong class="text-white">R$ 8,99</strong> com valores acessíveis e definidos na hora em que você pede, do jeitinho que tem que ser, sem susto no final.</p></div>
-        <div class="rounded-2xl bg-bgCard neon-border p-6 space-y-3"><div class="w-10 h-10 rounded-xl bg-neonCyan/15 text-neonCyan flex items-center justify-center font-extrabold">03</div><h3 class="text-lg font-bold">Valor que fica na nossa terra</h3><p class="text-sm text-slate-300 leading-relaxed">Fortalece a renda de motoristas da própria comunidade e mantém o movimento girando entre moradores, comércio e parceiros locais.</p></div>
-      </div>
-    </div>
-  </section>
-
-  <section id="simuladores" class="py-16 border-t border-white/10">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6">
-      <div class="max-w-2xl mb-10">
-        <span class="text-xs font-bold uppercase tracking-wider text-neonCyan">Ferramentas interativas</span>
-        <h2 class="text-2xl sm:text-4xl font-extrabold mt-2">Simule corridas e ganhos por indicação</h2>
-        <p class="text-slate-300 mt-2">Estimativas ilustrativas para você testar cenários de deslocamento a partir de R$ 8,99 e bônus de 5% acumulativo.</p>
-      </div>
-      <div class="grid lg:grid-cols-2 gap-8">
-        <div class="rounded-2xl bg-bgCard neon-border p-6 space-y-5">
-          <div class="flex items-center justify-between">
-            <h3 class="text-xl font-bold">Simulador de corrida urbana</h3>
-            <span class="text-xs px-2.5 py-1 rounded-full bg-neonOrange/15 text-neonOrange font-semibold">A partir de R$ 8,99</span>
-          </div>
-          <div class="space-y-4">
-            <div>
-              <div class="flex justify-between text-sm mb-1.5"><label for="distRange" class="text-slate-300">Distância aproximada (km)</label><span id="distLabel" class="font-bold text-white">até 1,0 km</span></div>
-              <input id="distRange" type="range" min="1" max="15" step="0.5" value="1" class="w-full" />
-            </div>
-            <div>
-              <div class="flex justify-between text-sm mb-1.5"><label for="ridesMonthRange" class="text-slate-300">Corridas no mês</label><span id="ridesMonthLabel" class="font-bold text-white">20 corridas</span></div>
-              <input id="ridesMonthRange" type="range" min="4" max="80" step="2" value="20" class="w-full" />
-            </div>
-          </div>
-          <div class="grid sm:grid-cols-2 gap-4 pt-2">
-            <div class="rounded-xl bg-bgBase/80 border border-white/10 p-4"><div class="text-xs text-slate-400">Estimativa por corrida</div><div id="rideEstimate" class="text-2xl font-extrabold text-neonGold mt-1">R$ 8,99</div></div>
-            <div class="rounded-xl bg-bgBase/80 border border-white/10 p-4"><div class="text-xs text-slate-400">Estimativa mensal</div><div id="monthEstimate" class="text-2xl font-extrabold text-neonCyan mt-1">R$ 179,80</div></div>
-          </div>
-          <div class="pt-1">
-            <button type="button" onclick="openMapSimulator()" class="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-neonCyan/20 to-neonPurple/20 hover:from-neonCyan/30 hover:to-neonPurple/30 border border-neonCyan/40 transition">
-              <span>📍 Simular rota pelo mapa</span>
-            </button>
-          </div>
-          <p class="text-xs text-slate-400">*Valores meramente ilustrativos para simulação. Tarifas finais podem variar conforme rota, distância, demanda e regras vigentes no app.</p>
-        </div>
-
-        <div class="rounded-2xl bg-bgCard neon-border p-6 space-y-5">
-          <div class="flex items-center justify-between">
-            <h3 class="text-xl font-bold">Indique e Ganhe — 5% acumulativo</h3>
-            <span class="text-xs px-2.5 py-1 rounded-full bg-neonGold/15 text-neonGold font-semibold">Até 31/12</span>
-          </div>
-          <div class="space-y-4">
-            <div>
-              <div class="flex justify-between text-sm mb-1.5"><label for="friendsRange" class="text-slate-300">Amigos indicados ativos</label><span id="friendsLabel" class="font-bold text-white">10 amigos</span></div>
-              <input id="friendsRange" type="range" min="1" max="100" step="1" value="10" class="w-full" />
-            </div>
-            <div>
-              <div class="flex justify-between text-sm mb-1.5"><label for="friendSpendRange" class="text-slate-300">Gasto médio mensal por indicado (R$)</label><span id="friendSpendLabel" class="font-bold text-white">R$ 120,00</span></div>
-              <input id="friendSpendRange" type="range" min="30" max="500" step="10" value="120" class="w-full" />
-            </div>
-          </div>
-          <div class="grid sm:grid-cols-2 gap-4 pt-2">
-            <div class="rounded-xl bg-bgBase/80 border border-white/10 p-4"><div class="text-xs text-slate-400">Bônus estimado (5% / mês)</div><div id="bonusMonthEstimate" class="text-2xl font-extrabold text-neonPink mt-1">R$ 60,00</div></div>
-            <div class="rounded-xl bg-bgBase/80 border border-white/10 p-4"><div class="text-xs text-slate-400">Volume movimentado pelos indicados</div><div id="totalIndicadosVolume" class="text-2xl font-extrabold text-white mt-1">R$ 1.200,00</div></div>
-          </div>
-          <p class="text-xs text-slate-400">*Simulação ilustrativa baseada em 5% sobre o valor das corridas dos indicados, conforme regulamento e prazo promocional divulgados no app.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section id="campanhas" class="py-16 border-t border-white/10 bg-bgCard/40">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6">
-      <div class="max-w-2xl mb-10">
-        <span class="text-xs font-bold uppercase tracking-wider text-neonGold">Promoções &amp; vantagens</span>
-        <h2 class="text-2xl sm:text-4xl font-extrabold mt-2">Indique, use o app e concorra</h2>
-        <p class="text-slate-300 mt-2">Acompanhe as campanhas ativas do Fluxo Go e clique nas artes para ampliar.</p>
-      </div>
-      <div class="grid md:grid-cols-2 gap-8">
-        <div class="rounded-2xl bg-bgCard neon-border overflow-hidden flex flex-col">
-          <div class="aspect-[4/5] bg-bgBase/80 relative overflow-hidden">
-            <img src="./assets/banner-indicacao.jpeg" alt="Indique e ganhe 5% acumulativo com o Fluxo Go" class="w-full h-full object-cover cursor-pointer" onclick="openImageModal('./assets/banner-indicacao.jpeg', 'Indique e Ganhe — 5% acumulativo nas corridas dos indicados')" />
-          </div>
-          <div class="p-6 space-y-3 flex-1 flex flex-col justify-between">
-            <div class="space-y-2"><h3 class="text-xl font-bold">5% acumulativo sobre as corridas indicadas</h3><p class="text-sm text-slate-300 leading-relaxed">Compartilhe seu código de indicação no app, seu amigo baixa e faz corridas e você acumula bônus conforme as regras da campanha (válido até 31 de dezembro).</p></div>
-            <div class="pt-2"><button type="button" onclick="openImageModal('./assets/banner-indicacao.jpeg', 'Indique e Ganhe — 5% acumulativo nas corridas dos indicados')" class="text-xs font-semibold text-neonCyan hover:underline">Ver arte em tamanho ampliado →</button></div>
-          </div>
-        </div>
-        <div class="rounded-2xl bg-bgCard neon-border overflow-hidden flex flex-col">
-          <div class="aspect-[4/5] bg-bgBase/80 relative overflow-hidden">
-            <img src="./assets/banner-sorteio-500.jpeg" alt="Concorra a R$ 500 no Pix no sorteio do dia 31 de dezembro" class="w-full h-full object-cover cursor-pointer" onclick="openImageModal('./assets/banner-sorteio-500.jpeg', 'Sorteio de R$ 500 no Pix — Resultado dia 31 de dezembro')" />
-          </div>
-          <div class="p-6 space-y-3 flex-1 flex flex-col justify-between">
-            <div class="space-y-2"><h3 class="text-xl font-bold">Sorteio de R$ 500 no Pix (31 de dezembro)</h3><p class="text-sm text-slate-300 leading-relaxed">Baixe o aplicativo Fluxo Go, crie sua conta e use o app para participar conforme as condições vigentes. Quanto mais você usa, mais chances acumula até o resultado em 31 de dezembro.</p></div>
-            <div class="pt-2"><button type="button" onclick="openImageModal('./assets/banner-sorteio-500.jpeg', 'Sorteio de R$ 500 no Pix — Resultado dia 31 de dezembro')" class="text-xs font-semibold text-neonCyan hover:underline">Ver arte em tamanho ampliado →</button></div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section id="baixar" class="py-16 border-t border-white/10">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6">
-      <div class="rounded-3xl bg-gradient-to-br from-bgCard via-bgCardAlt to-bgBase neon-border p-7 sm:p-10 grid lg:grid-cols-12 gap-8 items-center">
-        <div class="lg:col-span-7 space-y-4">
-          <span class="text-xs font-bold uppercase tracking-wider text-neonCyan">Seu compromisso é nossa missão!</span>
-          <h2 class="text-2xl sm:text-4xl font-extrabold">Baixe o Fluxo Go e vá de preço justo</h2>
-          <p class="text-slate-300 text-sm sm:text-base leading-relaxed">O aplicativo já está disponível no <strong class="text-white">Google Play</strong> para Android. A versão para <strong class="text-white">iOS (App Store)</strong> está chegando <strong class="text-neonCyan">em breve</strong>.</p>
-          <div class="flex flex-wrap gap-3.5 pt-2">
-            <a href="https://play.google.com/store/apps/details?id=pss.fluxogo" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2.5 px-5 py-3.5 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-neonOrange via-neonPink to-neonPurple hover:opacity-95 transition"><span>Google Play (Android)</span><span>→</span></a>
-            <div class="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl font-semibold text-sm text-slate-300 bg-white/5 border border-white/10 cursor-default"><span>App Store (iOS)</span><span class="px-2 py-0.5 text-xs rounded-md bg-neonCyan/15 text-neonCyan font-bold">Em breve</span></div>
-          </div>
-        </div>
-        <div class="lg:col-span-5 bg-bgBase/80 rounded-2xl border border-white/10 p-6 space-y-4">
-          <div class="text-sm font-bold text-white">Canais oficiais de atendimento</div>
-          <div class="space-y-2.5 text-sm text-slate-300">
-            <p><strong class="text-white">0800:</strong> 0800 000 4185</p>
-            <p><strong class="text-white">WhatsApp / Dúvidas:</strong> (34) 92002-1971</p>
-            <p><strong class="text-white">Instagram:</strong> <a href="https://www.instagram.com/fluxogooficial?dmpr=MXN1M2phc2dvcDE5MQ==" target="_blank" rel="noopener noreferrer" class="text-neonCyan hover:underline">@fluxogooficial</a></p>
-            <p><strong class="text-white">E-mail:</strong> fluxogo@netminas.com</p>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section id="contato" class="py-16 border-t border-white/10 bg-bgCard/40">
-    <div class="max-w-4xl mx-auto px-4 sm:px-6">
-      <div class="rounded-3xl bg-bgCard neon-border p-6 sm:p-10">
-        <div class="mb-8">
-          <span class="text-xs font-bold uppercase tracking-wider text-neonPink">Fale com a equipe</span>
-          <h2 class="text-2xl sm:text-3xl font-extrabold mt-2">Quero levar o Fluxo Go para minha cidade ou tirar dúvidas</h2>
-          <p class="text-slate-300 text-sm sm:text-base mt-2">Atendemos prioritariamente cidades de até 25 mil habitantes. Envie sua mensagem para <strong class="text-white">fluxogo@netminas.com</strong> ou fale pelo WhatsApp.</p>
-        </div>
-        <form id="contactForm" class="space-y-4">
-          <div class="grid sm:grid-cols-2 gap-4">
-            <div><label for="name" class="block text-xs font-semibold text-slate-300 mb-1.5">Seu nome *</label><input id="name" name="name" type="text" required placeholder="Ex.: João Silva" class="w-full rounded-xl bg-bgBase border border-white/15 px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-neonCyan" /></div>
-            <div><label for="phone" class="block text-xs font-semibold text-slate-300 mb-1.5">Telefone / WhatsApp *</label><input id="phone" name="phone" type="tel" required placeholder="(34) 99999-9999" class="w-full rounded-xl bg-bgBase border border-white/15 px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-neonCyan" /></div>
-          </div>
-          <div class="grid sm:grid-cols-2 gap-4">
-            <div><label for="city" class="block text-xs font-semibold text-slate-300 mb-1.5">Cidade / UF *</label><input id="city" name="city" type="text" required placeholder="Ex.: Coromandel/MG" class="w-full rounded-xl bg-bgBase border border-white/15 px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-neonCyan" /></div>
-            <div>
-              <label for="topic" class="block text-xs font-semibold text-slate-300 mb-1.5">Assunto</label>
-              <select id="topic" name="topic" class="w-full rounded-xl bg-bgBase border border-white/15 px-4 py-3 text-sm text-white focus:outline-none focus:border-neonCyan">
-                <option value="Quero levar o Fluxo Go para minha cidade">Quero levar o Fluxo Go para minha cidade</option>
-                <option value="Quero ser motorista parceiro">Quero ser motorista parceiro</option>
-                <option value="Dúvidas sobre corridas ou promoções">Dúvidas sobre corridas ou promoções</option>
-                <option value="Parceria comercial / suporte">Parceria comercial / suporte</option>
-              </select>
-            </div>
-          </div>
-          <div><label for="message" class="block text-xs font-semibold text-slate-300 mb-1.5">Mensagem *</label><textarea id="message" name="message" rows="4" required placeholder="Conte como podemos ajudar ou informe os detalhes da sua cidade..." class="w-full rounded-xl bg-bgBase border border-white/15 px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-neonCyan"></textarea></div>
-          <div class="flex flex-wrap items-center justify-between gap-4 pt-2">
-            <button id="submitBtn" type="submit" class="inline-flex items-center justify-center px-6 py-3.5 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-neonOrange via-neonPink to-neonPurple hover:opacity-95 transition">Enviar mensagem</button>
-            <a href="https://wa.me/5534920021971?text=Ol%C3%A1%2C%20gostaria%20de%20falar%20com%20a%20equipe%20do%20Fluxo%20Go!" target="_blank" rel="noopener noreferrer" class="text-sm font-semibold text-emerald-400 hover:underline">Chamar direto no WhatsApp (34) 92002-1971 →</a>
-          </div>
-          <div id="formFeedback" class="hidden rounded-xl p-4 text-sm border"></div>
-        </form>
-      </div>
-    </div>
-  </section>
-
-  <footer class="border-t border-white/10 py-10 bg-bgBase">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-      <div class="space-y-1">
-        <div class="font-extrabold text-lg">Fluxo Go <span class="text-xs font-normal text-slate-400">fluxogoapp.com.br</span></div>
-        <p class="text-xs text-neonCyan font-semibold">Seu compromisso é nossa missão!</p>
-        <p class="text-xs text-slate-400">Coromandel/MG • Cidades até 25.000 habitantes • 0800 000 4185 • (34) 92002-1971</p>
-      </div>
-      <div class="flex flex-wrap items-center gap-4 text-xs text-slate-300">
-        <a href="https://play.google.com/store/apps/details?id=pss.fluxogo" target="_blank" rel="noopener noreferrer" class="hover:text-white transition">Google Play</a>
-        <span class="text-slate-600">•</span>
-        <span class="text-slate-400">iOS (Em breve)</span>
-        <span class="text-slate-600">•</span>
-        <a href="https://www.instagram.com/fluxogooficial?dmpr=MXN1M2phc2dvcDE5MQ==" target="_blank" rel="noopener noreferrer" class="hover:text-white transition">Instagram</a>
-        <span class="text-slate-600">•</span>
-        <a href="mailto:fluxogo@netminas.com" class="hover:text-white transition">fluxogo@netminas.com</a>
-      </div>
-    </div>
-  </footer>
-
-  <div id="imageModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4" onclick="if (event.target === this) closeImageModal();">
-    <div class="max-w-2xl w-full rounded-2xl bg-bgCard border border-white/15 overflow-hidden p-4 sm:p-6 space-y-4">
-      <div class="flex items-center justify-between gap-4"><p id="modalCaption" class="text-sm font-bold text-white"></p><button type="button" onclick="closeImageModal()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/20 transition">Fechar</button></div>
-      <div class="rounded-xl overflow-hidden bg-bgBase flex items-center justify-center max-h-[75vh]"><img id="modalImg" src="" alt="" class="max-h-[72vh] w-auto object-contain" /></div>
-    </div>
-  </div>
-
-  <div id="mapModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-sm p-3 sm:p-5" onclick="if (event.target === this) closeMapSimulator();">
-    <div class="max-w-3xl w-full rounded-2xl bg-bgCard border border-white/15 overflow-hidden p-4 sm:p-6 space-y-4">
-      <div class="flex items-start justify-between gap-4">
-        <div>
-          <span class="text-[11px] font-bold uppercase tracking-wider text-neonCyan">Simulação Interativa por Rota</span>
-          <h3 class="text-lg font-extrabold text-white">Selecione origem e destino no mapa</h3>
-          <p id="mapInstruction" class="text-xs text-slate-300 mt-0.5">Localizando sua posição atual... Clique no mapa para marcar o destino.</p>
-        </div>
-        <button type="button" onclick="closeMapSimulator()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/20 transition shrink-0">Fechar</button>
-      </div>
-      <div class="flex flex-wrap items-center gap-2 text-xs">
-        <button type="button" onclick="setSelectionMode('origin')" id="btnModeOrigin" class="px-3 py-1.5 rounded-lg font-semibold border border-white/15 bg-white/5 text-slate-200 transition">1. Alterar Origem</button>
-        <button type="button" onclick="setSelectionMode('dest')" id="btnModeDest" class="px-3 py-1.5 rounded-lg font-semibold border border-neonPink bg-neonPink/20 text-white transition">2. Marcar Destino</button>
-        <button type="button" onclick="useMyCurrentLocation()" class="px-3 py-1.5 rounded-lg font-semibold border border-neonCyan/40 bg-neonCyan/10 text-neonCyan hover:bg-neonCyan/20 transition ml-auto">Usar meu GPS atual</button>
-      </div>
-      <div id="routeMap" class="w-full h-72 sm:h-96 rounded-xl overflow-hidden border border-white/15 bg-bgBase z-10"></div>
-      <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-        <div class="rounded-xl bg-bgBase/90 border border-white/10 p-3"><div class="text-[11px] text-slate-400">Distância da rota</div><div id="mapDistDisplay" class="text-lg sm:text-xl font-extrabold text-white mt-0.5">-- km</div></div>
-        <div class="rounded-xl bg-bgBase/90 border border-white/10 p-3"><div class="text-[11px] text-slate-400">Estimativa da corrida</div><div id="mapPriceDisplay" class="text-lg sm:text-xl font-extrabold text-neonGold mt-0.5">R$ 8,99</div></div>
-        <div class="col-span-2 sm:col-span-1 flex items-center"><button type="button" onclick="applyMapToSimulator()" class="w-full h-full py-2.5 px-3 rounded-xl font-bold text-xs text-white bg-gradient-to-r from-neonOrange via-neonPink to-neonPurple hover:opacity-95 transition">Aplicar no simulador mensal</button></div>
-      </div>
-      <p class="text-[11px] text-amber-300/90 bg-amber-500/10 border border-amber-500/25 rounded-lg px-3 py-2"><strong>Aviso:</strong> Este cálculo é apenas uma <strong>estimativa ilustrativa</strong> (até 1 km por R$ 8,99 + R$ 0,50 por km adicional). O valor real da corrida é calculado e confirmado diretamente dentro do aplicativo Fluxo Go no momento da solicitação.</p>
-    </div>
-  </div>
-`;
-
+// 3. Entrega o HTML das seções dinamicamente com promoções e textos atualizados
 app.post('/api/ui', protectApi, (req, res) => {
-  return res.json({ ok: true, html: TEMPLATE_HTML });
+  const publicData = getPublicData();
+  const html = renderSiteHtml(publicData);
+  return res.json({
+    ok: true,
+    html,
+    meta: {
+      brandName: publicData.site.brandName,
+      logoImage: publicData.site.logoImage,
+      googlePlayUrl: publicData.links.googlePlayUrl,
+      contactEmail: publicData.links.email,
+      whatsappDisplay: publicData.links.whatsappDisplay,
+      mapCenter: [
+        Number(publicData.links.mapCenterLat) || -18.4744,
+        Number(publicData.links.mapCenterLng) || -47.1994,
+      ],
+      cityBadge: publicData.site.cityBadge,
+      promotions: publicData.promotions,
+    },
+  });
 });
 
-// 4. Entrega o script controlador da página
+// 4. Script controlador da página pública
 const CLIENT_SCRIPT = `
 (async function initApp() {
   const root = document.getElementById('app');
@@ -386,13 +144,178 @@ const CLIENT_SCRIPT = `
     if (!data.ok) throw new Error('Bloqueado');
     root.className = '';
     root.innerHTML = data.html;
+    window.__FLUXO_META__ = data.meta || {};
     bindEvents();
   } catch (e) {
     root.innerHTML = '<div class="text-center p-6 text-slate-400 text-sm">Acesso não autorizado ou falha de conexão.</div>';
   }
 })();
 
+function escHtml(s) {
+  return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function safeHref(url, fallback) {
+  const u = String(url || '').trim();
+  if (!u) return fallback || '#';
+  if (u.startsWith('/') || u.startsWith('./') || u.startsWith('#') || /^https?:\\/\\//i.test(u)) return escHtml(u);
+  return fallback || '#';
+}
+
+function formatValidityPt(endsAt) {
+  if (!endsAt) return '';
+  const m = String(endsAt).match(/^(\\d{4})-(\\d{2})-(\\d{2})(?:T(\\d{2}):(\\d{2}))?/);
+  if (!m) return '';
+  return 'Válido até ' + m[3] + '/' + m[2] + '/' + m[1] + (m[4] ? ' às ' + m[4] + ':' + m[5] : '');
+}
+
+const MODAL_THEMES = {
+  'gold-neon': {
+    bg: 'from-[#1a1305] via-[#0e1626] to-[#1a0b24]',
+    border: 'border-amber-400/40',
+    badge: 'bg-amber-400/20 text-amber-300 border-amber-400/40',
+    value: 'from-amber-200 via-amber-400 to-orange-500',
+    coupon: 'bg-gradient-to-r from-red-700 via-red-600 to-amber-600 border-amber-300/60 text-white'
+  },
+  'pink-purple': {
+    bg: 'from-[#220a1f] via-[#0e1626] to-[#150c2e]',
+    border: 'border-neonPink/40',
+    badge: 'bg-neonPink/20 text-pink-200 border-neonPink/40',
+    value: 'from-orange-300 via-neonPink to-purple-400',
+    coupon: 'bg-gradient-to-r from-neonPink via-neonPurple to-indigo-600 border-pink-300/50 text-white'
+  },
+  'cyan-emerald': {
+    bg: 'from-[#061e26] via-[#0e1626] to-[#071f1a]',
+    border: 'border-neonCyan/40',
+    badge: 'bg-neonCyan/15 text-cyan-200 border-neonCyan/40',
+    value: 'from-cyan-200 via-neonCyan to-emerald-300',
+    coupon: 'bg-gradient-to-r from-cyan-600 via-teal-600 to-emerald-600 border-cyan-300/50 text-white'
+  },
+  'orange-fire': {
+    bg: 'from-[#261105] via-[#0e1626] to-[#240a16]',
+    border: 'border-neonOrange/40',
+    badge: 'bg-neonOrange/20 text-orange-200 border-neonOrange/40',
+    value: 'from-yellow-200 via-neonOrange to-neonPink',
+    coupon: 'bg-gradient-to-r from-orange-600 via-red-600 to-pink-600 border-orange-300/50 text-white'
+  }
+};
+
 function bindEvents() {
+  const meta = window.__FLUXO_META__ || {};
+  const promos = Array.isArray(meta.promotions) ? meta.promotions : [];
+
+  // Copiar Cupom
+  window.copyCoupon = async function (code, btn) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(code);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = code;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      if (btn) {
+        const prev = btn.textContent;
+        btn.textContent = 'Copiado! ✓';
+        setTimeout(() => { btn.textContent = prev; }, 1800);
+      }
+    } catch (_) {}
+  };
+
+  // Top bar & floating dismiss
+  const topBar = document.getElementById('promoTopBar');
+  const floatingWidget = document.getElementById('floatingPromoWidget');
+  if (topBar && sessionStorage.getItem('fluxo_hide_topbar') === '1') topBar.classList.add('hidden');
+  if (floatingWidget && sessionStorage.getItem('fluxo_hide_floating') === '1') floatingWidget.classList.add('hidden');
+
+  window.dismissTopBar = function () {
+    if (topBar) topBar.classList.add('hidden');
+    sessionStorage.setItem('fluxo_hide_topbar', '1');
+  };
+  window.dismissFloatingPromo = function () {
+    if (floatingWidget) floatingWidget.classList.add('hidden');
+    sessionStorage.setItem('fluxo_hide_floating', '1');
+  };
+
+  // Modal de Promoção (Imagem, Vídeo ou Banner Texto Automático)
+  const promoModal = document.getElementById('promoModal');
+  const promoModalHeader = document.getElementById('promoModalHeader');
+  const promoModalBody = document.getElementById('promoModalBody');
+
+  window.openPromoModal = function (promoId) {
+    const promo = promos.find((p) => p.id === promoId);
+    if (!promo || !promoModal) return;
+
+    const validity = formatValidityPt(promo.endsAt);
+    promoModalHeader.innerHTML =
+      (promo.badge ? '<span class="px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-neonGold/15 text-neonGold border border-neonGold/35">' + escHtml(promo.badge) + '</span>' : '') +
+      (validity ? '<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-neonPink/15 text-pink-200 border border-neonPink/30">' + escHtml(validity) + '</span>' : '');
+
+    let mediaHtml = '';
+    if (promo.mediaType === 'video' && promo.mediaUrl) {
+      mediaHtml = '<div class="rounded-2xl overflow-hidden bg-black border border-white/10 flex items-center justify-center max-h-[60vh]"><video id="promoModalVideo" src="' + safeHref(promo.mediaUrl) + '" controls playsinline autoplay class="max-h-[60vh] w-full object-contain"></video></div>';
+    } else if (promo.mediaType === 'image' && promo.mediaUrl) {
+      mediaHtml = '<div class="rounded-2xl overflow-hidden bg-bgBase border border-white/10 flex items-center justify-center p-2"><img src="' + safeHref(promo.mediaUrl) + '" alt="' + escHtml(promo.title) + '" class="max-h-[62vh] w-auto max-w-full rounded-xl object-contain" /></div>';
+    } else {
+      const theme = MODAL_THEMES[promo.bannerTheme] || MODAL_THEMES['gold-neon'];
+      mediaHtml =
+        '<div class="relative rounded-2xl p-7 sm:p-9 bg-gradient-to-br ' + theme.bg + ' border ' + theme.border + ' text-center space-y-3 overflow-hidden">' +
+          '<div class="flex items-center justify-center gap-2">' +
+            '<img src="' + safeHref(meta.logoImage, '/assets/logo-fg-neon.jpeg') + '" alt="" class="w-9 h-9 rounded-lg object-cover border border-white/20" />' +
+            '<span class="font-extrabold text-lg neon-gradient-text">' + escHtml(meta.brandName || 'Fluxo Go') + '</span>' +
+          '</div>' +
+          (promo.badge ? '<div><span class="inline-flex px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider border ' + theme.badge + '">' + escHtml(promo.badge) + '</span></div>' : '') +
+          '<h3 class="text-2xl sm:text-3xl font-extrabold text-white">' + escHtml(promo.title) + '</h3>' +
+          (promo.highlightValue ? '<div class="text-5xl sm:text-6xl font-black bg-gradient-to-r ' + theme.value + ' bg-clip-text text-transparent">' + escHtml(promo.highlightValue) + '</div>' : '') +
+          (promo.couponCode ? '<div class="pt-1"><span class="inline-flex items-center gap-2 px-5 py-2 rounded-xl border text-sm font-extrabold tracking-widest ' + theme.coupon + '">CUPOM: ' + escHtml(promo.couponCode) + '</span></div>' : '') +
+        '</div>';
+    }
+
+    const ctaHref = safeHref(promo.ctaUrl || meta.googlePlayUrl);
+    promoModalBody.innerHTML =
+      mediaHtml +
+      '<div class="space-y-3 pt-1">' +
+        '<h3 class="text-xl sm:text-2xl font-extrabold text-white">' + escHtml(promo.title) + '</h3>' +
+        (promo.description ? '<p class="text-sm text-slate-300 leading-relaxed">' + escHtml(promo.description) + '</p>' : '') +
+        (promo.couponCode ?
+          '<div class="rounded-2xl bg-bgBase/90 border border-neonGold/35 p-3.5 flex flex-wrap items-center justify-between gap-3">' +
+            '<div><div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Código do cupom</div><div class="text-xl font-black tracking-widest text-neonGold">' + escHtml(promo.couponCode) + '</div></div>' +
+            '<button type="button" onclick="copyCoupon(\\'' + escHtml(promo.couponCode) + '\\', this)" class="px-4 py-2 rounded-xl font-bold text-xs sm:text-sm text-white bg-gradient-to-r from-neonOrange via-neonPink to-neonPurple hover:brightness-110 transition">Copiar cupom</button>' +
+          '</div>' : '') +
+        (promo.rules ? '<p class="text-xs text-slate-400 bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5">' + escHtml(promo.rules) + '</p>' : '') +
+        '<div class="flex flex-wrap items-center gap-3 pt-1">' +
+          '<a href="' + ctaHref + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-neonOrange via-neonPink to-neonPurple hover:brightness-110 transition">' + escHtml(promo.ctaText || 'Aproveitar no app') + ' →</a>' +
+          '<button type="button" onclick="closePromoModal()" class="px-4 py-3 rounded-xl text-xs font-semibold text-slate-300 bg-white/5 hover:bg-white/10 border border-white/10 transition">Voltar ao site</button>' +
+        '</div>' +
+      '</div>';
+
+    promoModal.classList.remove('hidden');
+    promoModal.classList.add('flex');
+  };
+
+  window.closePromoModal = function () {
+    const vid = document.getElementById('promoModalVideo');
+    if (vid) { try { vid.pause(); vid.src = ''; } catch (_) {} }
+    promoModal.classList.add('hidden');
+    promoModal.classList.remove('flex');
+  };
+
+  // Pop-up automático ao entrar (se alguma promoção ativa tiver display.popup = true)
+  const popupPromo = promos.find((p) => p.display && p.display.popup);
+  if (popupPromo) {
+    const seenKey = 'fluxo_popup_seen_' + popupPromo.id + '_' + (popupPromo.updatedAt || '');
+    if (!sessionStorage.getItem(seenKey)) {
+      setTimeout(() => {
+        sessionStorage.setItem(seenKey, '1');
+        window.openPromoModal(popupPromo.id);
+      }, 900);
+    }
+  }
+
+  // Simuladores
   const distRange = document.getElementById('distRange');
   const ridesMonthRange = document.getElementById('ridesMonthRange');
   const distLabel = document.getElementById('distLabel');
@@ -409,6 +332,7 @@ function bindEvents() {
 
   let rideSimTimer = null;
   window.updateRideSim = function () {
+    if (!distRange || !ridesMonthRange) return;
     const km = parseFloat(distRange.value);
     const rides = parseInt(ridesMonthRange.value, 10);
     distLabel.textContent = km <= 1 ? 'até 1,0 km' : km.toFixed(1).replace('.', ',') + ' km';
@@ -431,6 +355,7 @@ function bindEvents() {
 
   let bonusSimTimer = null;
   window.updateBonusSim = function () {
+    if (!friendsRange || !friendSpendRange) return;
     const friends = parseInt(friendsRange.value, 10);
     const spend = parseFloat(friendSpendRange.value);
     friendsLabel.textContent = friends + (friends === 1 ? ' amigo' : ' amigos');
@@ -451,14 +376,18 @@ function bindEvents() {
     }, 120);
   };
 
-  distRange.addEventListener('input', window.updateRideSim);
-  ridesMonthRange.addEventListener('input', window.updateRideSim);
-  friendsRange.addEventListener('input', window.updateBonusSim);
-  friendSpendRange.addEventListener('input', window.updateBonusSim);
-  window.updateRideSim();
-  window.updateBonusSim();
+  if (distRange) {
+    distRange.addEventListener('input', window.updateRideSim);
+    ridesMonthRange.addEventListener('input', window.updateRideSim);
+    window.updateRideSim();
+  }
+  if (friendsRange) {
+    friendsRange.addEventListener('input', window.updateBonusSim);
+    friendSpendRange.addEventListener('input', window.updateBonusSim);
+    window.updateBonusSim();
+  }
 
-  // Modal de Imagem
+  // Modal de Imagem simples (Mascote)
   const imageModal = document.getElementById('imageModal');
   const modalImg = document.getElementById('modalImg');
   const modalCaption = document.getElementById('modalCaption');
@@ -471,7 +400,8 @@ function bindEvents() {
   };
 
   // Mapa Leaflet
-  const COROMANDEL_CENTER = [-18.4744, -47.1994];
+  const CITY_CENTER = Array.isArray(meta.mapCenter) && meta.mapCenter.length === 2 ? meta.mapCenter : [-18.4744, -47.1994];
+  const cityLabel = meta.cityBadge || 'Coromandel/MG';
   let mapInstance = null, originMarker = null, destMarker = null, routeLayer = null;
   let selectionMode = 'dest', lastCalculatedKm = 1.0;
   const mapModal = document.getElementById('mapModal');
@@ -544,19 +474,19 @@ function bindEvents() {
 
   window.useMyCurrentLocation = function () {
     if (!navigator.geolocation) {
-      mapInstance.setView(COROMANDEL_CENTER, 14);
-      setOriginPoint(COROMANDEL_CENTER[0], COROMANDEL_CENTER[1], 'Origem (Centro - Coromandel/MG)');
+      mapInstance.setView(CITY_CENTER, 14);
+      setOriginPoint(CITY_CENTER[0], CITY_CENTER[1], 'Origem (Centro - ' + cityLabel + ')');
       return;
     }
     mapInstruction.textContent = 'Obtendo sua localização atual...';
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const { latitude, longitude } = pos.coords;
-        if (getDistanceKm(latitude, longitude, COROMANDEL_CENTER[0], COROMANDEL_CENTER[1]) > 60) {
-          mapInstance.setView(COROMANDEL_CENTER, 14);
-          setOriginPoint(COROMANDEL_CENTER[0], COROMANDEL_CENTER[1], 'Origem (Centro - Coromandel/MG)');
+        if (getDistanceKm(latitude, longitude, CITY_CENTER[0], CITY_CENTER[1]) > 60) {
+          mapInstance.setView(CITY_CENTER, 14);
+          setOriginPoint(CITY_CENTER[0], CITY_CENTER[1], 'Origem (Centro - ' + cityLabel + ')');
           window.setSelectionMode('dest');
-          mapInstruction.textContent = 'Mapa centralizado em Coromandel/MG. Clique para marcar o destino.';
+          mapInstruction.textContent = 'Mapa centralizado em ' + cityLabel + '. Clique para marcar o destino.';
           return;
         }
         mapInstance.setView([latitude, longitude], 15);
@@ -564,8 +494,8 @@ function bindEvents() {
         window.setSelectionMode('dest');
       },
       () => {
-        mapInstance.setView(COROMANDEL_CENTER, 14);
-        setOriginPoint(COROMANDEL_CENTER[0], COROMANDEL_CENTER[1], 'Origem (Centro - Coromandel/MG)');
+        mapInstance.setView(CITY_CENTER, 14);
+        setOriginPoint(CITY_CENTER[0], CITY_CENTER[1], 'Origem (Centro - ' + cityLabel + ')');
         window.setSelectionMode('dest');
       },
       { enableHighAccuracy: true, timeout: 7000 }
@@ -575,7 +505,7 @@ function bindEvents() {
   window.openMapSimulator = function () {
     mapModal.classList.remove('hidden'); mapModal.classList.add('flex');
     if (!mapInstance) {
-      mapInstance = L.map('routeMap').setView(COROMANDEL_CENTER, 14);
+      mapInstance = L.map('routeMap').setView(CITY_CENTER, 14);
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(mapInstance);
       mapInstance.on('click', (e) => {
         if (selectionMode === 'origin') { setOriginPoint(e.latlng.lat, e.latlng.lng, 'Origem selecionada'); window.setSelectionMode('dest'); }
@@ -596,28 +526,30 @@ function bindEvents() {
   const form = document.getElementById('contactForm');
   const submitBtn = document.getElementById('submitBtn');
   const feedback = document.getElementById('formFeedback');
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const payload = {
-      name: form.name.value.trim(), phone: form.phone.value.trim(),
-      city: form.city.value.trim(), topic: form.topic.value, message: form.message.value.trim()
-    };
-    submitBtn.disabled = true; submitBtn.textContent = 'Enviando...';
-    try {
-      const res = await fetch('/api/contato', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
-      });
-      feedback.classList.remove('hidden', 'border-emerald-500/40', 'bg-emerald-500/10', 'text-emerald-200', 'border-amber-500/40', 'bg-amber-500/10', 'text-amber-200');
-      if (res.ok) {
-        feedback.classList.add('border-emerald-500/40', 'bg-emerald-500/10', 'text-emerald-200');
-        feedback.innerHTML = 'Mensagem enviada com sucesso para <strong>fluxogo@netminas.com</strong>!';
-        form.reset();
-      } else { throw new Error(); }
-    } catch (_) {
-      feedback.classList.add('border-amber-500/40', 'bg-amber-500/10', 'text-amber-200');
-      feedback.innerHTML = 'Envio automático indisponível agora. Fale pelo WhatsApp <strong>(34) 92002-1971</strong>.';
-    } finally { submitBtn.disabled = false; submitBtn.textContent = 'Enviar mensagem'; }
-  });
+  if (form) {
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        name: form.name.value.trim(), phone: form.phone.value.trim(),
+        city: form.city.value.trim(), topic: form.topic.value, message: form.message.value.trim()
+      };
+      submitBtn.disabled = true; submitBtn.textContent = 'Enviando...';
+      try {
+        const res = await fetch('/api/contato', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+        });
+        feedback.classList.remove('hidden', 'border-emerald-500/40', 'bg-emerald-500/10', 'text-emerald-200', 'border-amber-500/40', 'bg-amber-500/10', 'text-amber-200');
+        if (res.ok) {
+          feedback.classList.add('border-emerald-500/40', 'bg-emerald-500/10', 'text-emerald-200');
+          feedback.innerHTML = 'Mensagem enviada com sucesso para <strong>' + escHtml(meta.contactEmail || 'fluxogo@netminas.com') + '</strong>!';
+          form.reset();
+        } else { throw new Error(); }
+      } catch (_) {
+        feedback.classList.add('border-amber-500/40', 'bg-amber-500/10', 'text-amber-200');
+        feedback.innerHTML = 'Envio automático indisponível agora. Fale pelo WhatsApp <strong>' + escHtml(meta.whatsappDisplay || '(34) 92002-1971') + '</strong>.';
+      } finally { submitBtn.disabled = false; submitBtn.textContent = 'Enviar mensagem'; }
+    });
+  }
 }
 `;
 
@@ -625,25 +557,41 @@ app.get('/app.js', protectApi, (req, res) => {
   res.type('application/javascript').send(CLIENT_SCRIPT);
 });
 
-// 5. APIs de Simulação
+// 5. APIs Públicas de Simulação (usando tarifas dinâmicas do Admin)
 app.post('/api/simular-corrida', protectApi, (req, res) => {
+  const { pricing } = loadData();
   const km = Math.min(50, Math.max(0.5, Number(req.body?.km) || 1));
   const rides = Math.min(200, Math.max(1, parseInt(req.body?.rides, 10) || 1));
-  const perRide = calcularValorCorrida(km);
+  const perRide = calcularValorCorrida(km, pricing);
   const perMonth = Number((perRide * rides).toFixed(2));
-  return res.json({ ok: true, perRide, perMonth, perRideFormatted: formatBRL(perRide), perMonthFormatted: formatBRL(perMonth) });
+  return res.json({
+    ok: true,
+    perRide,
+    perMonth,
+    perRideFormatted: formatBRL(perRide),
+    perMonthFormatted: formatBRL(perMonth),
+  });
 });
 
 app.post('/api/simular-indicacao', protectApi, (req, res) => {
+  const { pricing } = loadData();
+  const pct = (Number(pricing?.referralPercent) || 5) / 100;
   const friends = Math.min(500, Math.max(1, parseInt(req.body?.friends, 10) || 1));
   const spend = Math.min(2000, Math.max(10, Number(req.body?.spend) || 30));
   const totalVolume = Number((friends * spend).toFixed(2));
-  const bonus = Number((totalVolume * PERCENTUAL_INDICACAO).toFixed(2));
-  return res.json({ ok: true, totalVolume, bonus, totalVolumeFormatted: formatBRL(totalVolume), bonusFormatted: formatBRL(bonus) });
+  const bonus = Number((totalVolume * pct).toFixed(2));
+  return res.json({
+    ok: true,
+    totalVolume,
+    bonus,
+    totalVolumeFormatted: formatBRL(totalVolume),
+    bonusFormatted: formatBRL(bonus),
+  });
 });
 
 app.post('/api/simular-rota', protectApi, async (req, res) => {
   try {
+    const { pricing } = loadData();
     const oLat = Number(req.body?.originLat), oLng = Number(req.body?.originLng);
     const dLat = Number(req.body?.destLat), dLng = Number(req.body?.destLng);
     if ([oLat, oLng, dLat, dLng].some((n) => Number.isNaN(n))) return res.status(400).json({ ok: false });
@@ -653,13 +601,13 @@ app.post('/api/simular-rota', protectApi, async (req, res) => {
       const data = await response.json();
       if (data.routes && data.routes.length > 0) {
         const km = Math.max(0.1, Number((data.routes[0].distance / 1000).toFixed(2)));
-        const price = calcularValorCorrida(km);
+        const price = calcularValorCorrida(km, pricing);
         return res.json({ ok: true, km, price, kmFormatted: `${km.toFixed(2).replace('.', ',')} km`, priceFormatted: formatBRL(price), geometry: data.routes[0].geometry });
       }
     } catch (_) {}
 
     const fallbackKm = Math.max(0.1, Number((haversineKm(oLat, oLng, dLat, dLng) * 1.25).toFixed(2)));
-    const fallbackPrice = calcularValorCorrida(fallbackKm);
+    const fallbackPrice = calcularValorCorrida(fallbackKm, pricing);
     return res.json({ ok: true, km: fallbackKm, price: fallbackPrice, kmFormatted: `~${fallbackKm.toFixed(2).replace('.', ',')} km`, priceFormatted: formatBRL(fallbackPrice), geometry: null });
   } catch (_) { return res.status(500).json({ ok: false }); }
 });
@@ -674,16 +622,273 @@ const transporter = nodemailer.createTransport({
 
 app.post('/api/contato', protectApi, async (req, res) => {
   try {
+    const { links, site } = loadData();
     const { name, phone, city, topic, message } = req.body || {};
     if (!name || !phone || !city || !message) return res.status(400).json({ ok: false });
     await transporter.sendMail({
       from: process.env.MAIL_FROM,
-      to: process.env.MAIL_TO || 'fluxogo@netminas.com',
-      subject: `[Fluxo Go] ${topic || 'Contato'} - ${city}`,
+      to: process.env.MAIL_TO || links.email || 'fluxogo@netminas.com',
+      subject: `[${site.brandName || 'Fluxo Go'}] ${topic || 'Contato'} - ${city}`,
       text: `Nome: ${name}\nTelefone/WhatsApp: ${phone}\nCidade/UF: ${city}\nAssunto: ${topic}\n\nMensagem:\n${message}`,
     });
     return res.json({ ok: true });
   } catch (_) { return res.status(500).json({ ok: false }); }
 });
 
-app.listen(process.env.PORT || 3000, () => console.log('Servidor Fluxo Go protegido ativo.'));
+// =========================================================================
+// 7. PAINEL ADMIN — Autenticação, Uploads e Gerenciamento Completo do Site
+// =========================================================================
+
+const ALLOWED_IMAGE_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
+const ALLOWED_VIDEO_MIMES = new Set(['video/mp4', 'video/webm', 'video/quicktime']);
+const MIME_EXT = {
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+  'image/gif': '.gif',
+  'video/mp4': '.mp4',
+  'video/webm': '.webm',
+  'video/quicktime': '.mov',
+};
+
+const upload = multer({
+  storage: multer.diskStorage({
+    destination: (req, file, cb) => cb(null, UPLOADS_DIR),
+    filename: (req, file, cb) => {
+      const ext = MIME_EXT[file.mimetype] || path.extname(file.originalname || '').toLowerCase() || '.bin';
+      const safeName = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}${ext}`;
+      cb(null, safeName);
+    },
+  }),
+  limits: { fileSize: 60 * 1024 * 1024 }, // até 60 MB (vídeos curtos)
+  fileFilter: (req, file, cb) => {
+    if (ALLOWED_IMAGE_MIMES.has(file.mimetype) || ALLOWED_VIDEO_MIMES.has(file.mimetype)) {
+      return cb(null, true);
+    }
+    return cb(new Error('Formato não suportado. Envie imagem (JPG, PNG, WebP, GIF) ou vídeo (MP4, WebM, MOV).'));
+  },
+});
+
+app.get('/api/admin/me', (req, res) => {
+  const session = getAuthenticatedSession(req);
+  if (!session) return res.json({ ok: true, authenticated: false });
+  return res.json({ ok: true, authenticated: true, username: session.username, isDefaultPassword: session.isDefaultPassword });
+});
+
+app.post('/api/admin/login', (req, res) => {
+  const ip = req.ip || 'unknown';
+  if (!checkLoginRateLimit(ip)) {
+    return res.status(429).json({ ok: false, error: 'Muitas tentativas de login. Aguarde 15 minutos.' });
+  }
+  const { username, password } = req.body || {};
+  if (!verifyCredentials(username, password)) {
+    recordFailedLogin(ip);
+    return res.status(401).json({ ok: false, error: 'Usuário ou senha inválidos.' });
+  }
+  clearLoginAttempts(ip);
+  createSessionCookie(req, res, String(username).trim());
+  const session = getAuthenticatedSession({ headers: { cookie: res.getHeader('Set-Cookie') } });
+  return res.json({ ok: true, username: String(username).trim(), isDefaultPassword: session ? session.isDefaultPassword : false });
+});
+
+app.post('/api/admin/logout', (req, res) => {
+  clearSessionCookie(res);
+  return res.json({ ok: true });
+});
+
+app.post('/api/admin/change-password', requireAdmin, (req, res) => {
+  const { currentPassword, newUsername, newPassword } = req.body || {};
+  const result = updateCredentials({ currentPassword, newUsername, newPassword });
+  if (!result.ok) return res.status(400).json(result);
+  createSessionCookie(req, res, result.username);
+  return res.json({ ok: true, username: result.username });
+});
+
+app.get('/api/admin/data', requireAdmin, (req, res) => {
+  const data = loadData();
+  const now = new Date();
+  const promotions = getSortedPromotions(data.promotions).map((p) => ({
+    ...p,
+    status: evaluatePromotionStatus(p, now),
+  }));
+  return res.json({
+    ok: true,
+    site: data.site,
+    pricing: data.pricing,
+    links: data.links,
+    promotions,
+    serverTime: now.toISOString(),
+  });
+});
+
+app.post('/api/admin/upload', requireAdmin, (req, res) => {
+  upload.single('file')(req, res, (err) => {
+    if (err) {
+      return res.status(400).json({ ok: false, error: err.message || 'Erro ao enviar arquivo.' });
+    }
+    if (!req.file) {
+      return res.status(400).json({ ok: false, error: 'Nenhum arquivo enviado.' });
+    }
+    const isVideo = ALLOWED_VIDEO_MIMES.has(req.file.mimetype);
+    if (!isVideo && req.file.size > 15 * 1024 * 1024) {
+      deleteUploadIfLocal(`/uploads/${req.file.filename}`);
+      return res.status(400).json({ ok: false, error: 'Imagens devem ter no máximo 15 MB.' });
+    }
+    return res.json({
+      ok: true,
+      url: `/uploads/${req.file.filename}`,
+      mediaType: isVideo ? 'video' : 'image',
+      size: req.file.size,
+    });
+  });
+});
+
+app.post('/api/admin/promotions', requireAdmin, (req, res) => {
+  const data = loadData();
+  const promo = normalizePromotion(req.body || {}, null);
+  if (!promo.title) {
+    return res.status(400).json({ ok: false, error: 'Informe um título para a promoção.' });
+  }
+  if ((promo.mediaType === 'image' || promo.mediaType === 'video') && !promo.mediaUrl) {
+    return res.status(400).json({ ok: false, error: 'Envie uma imagem/vídeo ou mude o tipo para "Somente texto".' });
+  }
+  data.promotions.push(promo);
+  saveData(data);
+  return res.json({ ok: true, promotion: { ...promo, status: evaluatePromotionStatus(promo) } });
+});
+
+app.put('/api/admin/promotions/:id', requireAdmin, (req, res) => {
+  const data = loadData();
+  const idx = data.promotions.findIndex((p) => p.id === req.params.id);
+  if (idx === -1) return res.status(404).json({ ok: false, error: 'Promoção não encontrada.' });
+
+  const prev = data.promotions[idx];
+  const updated = normalizePromotion(req.body || {}, prev);
+  if (!updated.title) {
+    return res.status(400).json({ ok: false, error: 'Informe um título para a promoção.' });
+  }
+  if ((updated.mediaType === 'image' || updated.mediaType === 'video') && !updated.mediaUrl) {
+    return res.status(400).json({ ok: false, error: 'Envie uma imagem/vídeo ou mude o tipo para "Somente texto".' });
+  }
+
+  data.promotions[idx] = updated;
+  saveData(data);
+
+  // Limpa upload antigo se foi substituído e não é usado em outra promoção
+  if (prev.mediaUrl && prev.mediaUrl !== updated.mediaUrl) {
+    const stillUsed = data.promotions.some((p) => p.mediaUrl === prev.mediaUrl);
+    if (!stillUsed) deleteUploadIfLocal(prev.mediaUrl);
+  }
+
+  return res.json({ ok: true, promotion: { ...updated, status: evaluatePromotionStatus(updated) } });
+});
+
+app.delete('/api/admin/promotions/:id', requireAdmin, (req, res) => {
+  const data = loadData();
+  const idx = data.promotions.findIndex((p) => p.id === req.params.id);
+  if (idx === -1) return res.status(404).json({ ok: false, error: 'Promoção não encontrada.' });
+
+  const [removed] = data.promotions.splice(idx, 1);
+  saveData(data);
+
+  if (removed.mediaUrl) {
+    const stillUsed = data.promotions.some((p) => p.mediaUrl === removed.mediaUrl);
+    if (!stillUsed) deleteUploadIfLocal(removed.mediaUrl);
+  }
+
+  return res.json({ ok: true });
+});
+
+app.put('/api/admin/site', requireAdmin, (req, res) => {
+  const data = loadData();
+  const incoming = req.body || {};
+  const prevLogo = data.site.logoImage;
+  const prevMascot = data.site.mascotImage;
+
+  const allowedStrings = [
+    'brandName', 'slogan', 'cityBadge', 'cityShort', 'populationBadge',
+    'heroTitlePrefix', 'heroTitleHighlight', 'heroDescription',
+    'mascotTitle', 'mascotQuote', 'mascotSubtitle', 'mascotImage', 'logoImage',
+    'advantagesTag', 'advantagesTitle', 'advantagesSubtitle',
+    'campaignsTag', 'campaignsTitle', 'campaignsSubtitle',
+    'downloadTitle', 'downloadSubtitle', 'contactTitle', 'contactSubtitle',
+  ];
+  for (const key of allowedStrings) {
+    if (incoming[key] !== undefined) {
+      data.site[key] = String(incoming[key]).trim();
+    }
+  }
+  if (Array.isArray(incoming.heroMetrics) && incoming.heroMetrics.length > 0) {
+    data.site.heroMetrics = incoming.heroMetrics.slice(0, 3).map((m, i) => ({
+      value: String(m.value || '').trim().slice(0, 30),
+      label: String(m.label || '').trim().slice(0, 60),
+      color: ['neonGold', 'neonCyan', 'neonPink'][i % 3],
+    }));
+  }
+  if (Array.isArray(incoming.advantagesCards) && incoming.advantagesCards.length > 0) {
+    data.site.advantagesCards = incoming.advantagesCards.slice(0, 6).map((c, i) => ({
+      num: String(c.num || String(i + 1).padStart(2, '0')).trim().slice(0, 5),
+      title: String(c.title || '').trim().slice(0, 80),
+      text: String(c.text || '').trim().slice(0, 400),
+    }));
+  }
+
+  saveData(data);
+  if (prevLogo && prevLogo !== data.site.logoImage) deleteUploadIfLocal(prevLogo);
+  if (prevMascot && prevMascot !== data.site.mascotImage) deleteUploadIfLocal(prevMascot);
+
+  return res.json({ ok: true, site: data.site });
+});
+
+app.put('/api/admin/pricing', requireAdmin, (req, res) => {
+  const data = loadData();
+  const incoming = req.body || {};
+  const baseFare = Number(incoming.baseFareUpTo1Km);
+  const addKm = Number(incoming.additionalKmPrice);
+  const refPct = Number(incoming.referralPercent);
+
+  if (!Number.isFinite(baseFare) || baseFare < 0.5 || baseFare > 500) {
+    return res.status(400).json({ ok: false, error: 'Tarifa base inválida.' });
+  }
+  if (!Number.isFinite(addKm) || addKm < 0 || addKm > 100) {
+    return res.status(400).json({ ok: false, error: 'Valor por km adicional inválido.' });
+  }
+  if (!Number.isFinite(refPct) || refPct < 0 || refPct > 100) {
+    return res.status(400).json({ ok: false, error: 'Percentual de indicação inválido.' });
+  }
+
+  data.pricing = {
+    baseFareUpTo1Km: Number(baseFare.toFixed(2)),
+    additionalKmPrice: Number(addKm.toFixed(2)),
+    referralPercent: Number(refPct.toFixed(2)),
+    referralBadge: String(incoming.referralBadge || '').trim().slice(0, 40),
+  };
+  saveData(data);
+  return res.json({ ok: true, pricing: data.pricing });
+});
+
+app.put('/api/admin/links', requireAdmin, (req, res) => {
+  const data = loadData();
+  const incoming = req.body || {};
+  data.links = {
+    googlePlayUrl: String(incoming.googlePlayUrl || '').trim(),
+    iosAvailable: Boolean(incoming.iosAvailable),
+    appStoreUrl: String(incoming.appStoreUrl || '').trim(),
+    iosStatusText: String(incoming.iosStatusText || 'Em breve').trim().slice(0, 30),
+    instagramHandle: String(incoming.instagramHandle || '').trim().slice(0, 60),
+    instagramUrl: String(incoming.instagramUrl || '').trim(),
+    phone0800: String(incoming.phone0800 || '').trim().slice(0, 40),
+    whatsappDisplay: String(incoming.whatsappDisplay || '').trim().slice(0, 40),
+    whatsappDigits: String(incoming.whatsappDigits || '').replace(/\D/g, '').slice(0, 20),
+    email: String(incoming.email || '').trim().slice(0, 120),
+    siteDomain: String(incoming.siteDomain || '').trim().slice(0, 100),
+    mapCenterLat: Number.isFinite(Number(incoming.mapCenterLat)) ? Number(incoming.mapCenterLat) : -18.4744,
+    mapCenterLng: Number.isFinite(Number(incoming.mapCenterLng)) ? Number(incoming.mapCenterLng) : -47.1994,
+  };
+  saveData(data);
+  return res.json({ ok: true, links: data.links });
+});
+
+app.listen(process.env.PORT || 3000, () => {
+  console.log(`Servidor Fluxo Go ativo na porta ${process.env.PORT || 3000} (Admin em /admin).`);
+});

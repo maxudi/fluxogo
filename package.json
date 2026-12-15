@@ -1,0 +1,14 @@
+{
+  "name": "fluxogo-site",
+  "version": "2.0.0",
+  "description": "Plataforma web e painel administrativo Fluxo Go",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "multer": "^2.0.2",
+    "nodemailer": "^6.9.16"
+  }
+}
